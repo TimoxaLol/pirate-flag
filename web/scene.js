@@ -548,7 +548,7 @@ function prepareShots() {
 prepareShots();
 
 function applyFixed(shot) {
-  const f = fix[SHOTS.indexOf(shot)];
+  const f = fix[shot.idx !== undefined ? shot.idx : SHOTS.indexOf(shot)];
   if (!f) return;
   castScale = f.scale;
   if (camera.fov !== f.fov) { camera.fov = f.fov; camera.updateProjectionMatrix(); }
@@ -627,27 +627,8 @@ function drawCaption(f) {
 
 // ---------- deterministic geometry + script + camera audit ----------
 const BOX3 = new THREE.Box3(), BOX4 = new THREE.Box3();
-function audit(shot, sec, f) {
-  const issues = [];
-  const camPos = camera.position;
-  if (shot.bounds) {
-    const [x0, x1, y0, y1, z0, z1] = shot.bounds;
-    if (camPos.x < x0 - 0.01 || camPos.x > x1 + 0.01 || camPos.y < y0 - 0.01 ||
-        camPos.y > y1 + 0.01 || camPos.z < z0 - 0.01 || camPos.z > z1 + 0.01)
-      issues.push(`camera-out-of-env ${shot.set} ${camPos.toArray().map(v => v.toFixed(2)).join(',')}`);
-  }
-  // Camera continuity: never teleport or reframe inside a plan; cuts only at boundaries.
-  if (f > shot.s && f < TOTAL) {
-    const prev = rig.shotFor(f - 1);
-    if (prev === shot) {
-      rig.apply(f - 1); applyFixed(prev);
-      const d = camPos.distanceTo(camera.position);
-      rig.apply(f); applyFixed(shot);
-      if (d > 0.08) issues.push(`camera-jump ${d.toFixed(3)}`);
-    }
-  }
-  const setGroup = sets[shot.set].group;
-  setGroup.updateMatrixWorld(true);
+const solidsCache = new Map();
+function collectSolids(setGroup) {
   const solids = [];
   const isActorOrProp = (o) => { for (let p = o; p; p = p.parent) if (p.userData?.isActor || p.userData?.isProp) return true; return false; };
   setGroup.traverse(o => {
@@ -671,6 +652,36 @@ function audit(shot, sec, f) {
     if (BOX3.max.y - BOX3.min.y > 20 || BOX3.max.x - BOX3.min.x > 30) return;
     solids.push({ b: BOX3.clone(), c: BOX3.getCenter(new THREE.Vector3()), s: BOX3.getSize(new THREE.Vector3()) });
   });
+  return solids;
+}
+function audit(shot, sec, f) {
+  const issues = [];
+  const camPos = camera.position;
+  if (shot.bounds) {
+    const [x0, x1, y0, y1, z0, z1] = shot.bounds;
+    if (camPos.x < x0 - 0.01 || camPos.x > x1 + 0.01 || camPos.y < y0 - 0.01 ||
+        camPos.y > y1 + 0.01 || camPos.z < z0 - 0.01 || camPos.z > z1 + 0.01)
+      issues.push(`camera-out-of-env ${shot.set} ${camPos.toArray().map(v => v.toFixed(2)).join(',')}`);
+  }
+  // Camera continuity: never teleport or reframe inside a plan; cuts only at boundaries.
+  if (f > shot.s && f < TOTAL) {
+    const prev = rig.shotFor(f - 1);
+    if (prev === shot) {
+      rig.apply(f - 1); applyFixed(prev);
+      const d = camPos.distanceTo(camera.position);
+      rig.apply(f); applyFixed(shot);
+      if (d > 0.08) issues.push(`camera-jump ${d.toFixed(3)}`);
+    }
+  }
+  const key = shot.idx !== undefined ? shot.idx : SHOTS.indexOf(shot);
+  let solids = solidsCache.get(key);
+  if (shot.cast.length && !solids) {
+    const setGroup = sets[shot.set].group;
+    setGroup.updateMatrixWorld(true);
+    solids = collectSolids(setGroup);
+    solidsCache.set(key, solids);
+  }
+  solids = solids || [];
   for (const c of shot.cast) {
     const g = pool.get(c.who);
     if (!g || !g.visible) continue;
@@ -723,7 +734,7 @@ function audit(shot, sec, f) {
 }
 
 let frameNo = 0;
-function drawFrame(f) {
+function drawFrame(f, skipRender = false) {
   frameNo = Math.max(0, Math.min(TOTAL - 1, Math.round(f)));
   const sec = frameNo / FPS;
   const { s } = rig.apply(frameNo);
@@ -733,12 +744,14 @@ function drawFrame(f) {
   sets[s.set].update(sec, s);
   updateFlags(s, sec);
   placeActors(s, sec, frameNo, camera.position);
-  renderer.setRenderTarget(null);
-  renderer.clear(true, true, true);
-  renderer.render(scene, camera);
-  outG.clearRect(0, 0, W, H);
-  outG.drawImage(glCanvas, 0, 0, W, H);
-  drawCaption(frameNo);
+  if (!skipRender) {
+    renderer.setRenderTarget(null);
+    renderer.clear(true, true, true);
+    renderer.render(scene, camera);
+    outG.clearRect(0, 0, W, H);
+    outG.drawImage(glCanvas, 0, 0, W, H);
+    drawCaption(frameNo);
+  }
   return frameNo;
 }
 window.renderFrame = async function (f) { return drawFrame(f); };
@@ -746,8 +759,8 @@ window.TOTAL_FRAMES = TOTAL;
 window.__AUDIT__ = (f) => {
   const sec = f / FPS;
   const s = rig.shotFor(f);
-  const r = drawFrame(f);
-  return { shot: s.set, plan: SHOTS.indexOf(s), frame: r, sec, issues: audit(s, sec, f) };
+  const r = drawFrame(f, true);
+  return { shot: s.set, plan: s.idx, frame: r, sec, issues: audit(s, sec, f) };
 };
 window.__DBG__ = { scene, renderer, camera, sets, CAPS, WORDS, SHOTS, rig, fix,
   capFits: () => {
