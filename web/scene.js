@@ -269,16 +269,7 @@ function placeActors(shot, sec, f, camPos) {
     const wp = actor.getWorldPosition(tmpV);
     actor.rotation.y = Math.atan2(camPos.x - wp.x, camPos.z - wp.z);
     actor.updateMatrixWorld(true);
-    if (st.prop) {
-      const h = hands[st.propSide === 'L' ? 'L' : 'R'];
-      const maker = PROP_MAKERS[st.prop];
-      if (maker) {
-        const prop = maker();
-        prop.userData.isProp = true;
-        prop.position.set(h[0], h[1], 0.06);
-        actor.add(prop);
-      }
-    }
+    // held props are drawn in 2D on the card itself, gripped inside the hand ink circle
     actor.visible = true;
   }
 }

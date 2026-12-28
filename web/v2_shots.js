@@ -115,9 +115,8 @@ export const SHOTS = [
     cam: [-22, 22, -52], look: [7, 4, 4], camTo: [-20.2, 21.2, -50.2], lookTo: [7, 4.2, 4],
     bounds: [-32, -10, 15, 30, -62, -40], shadowExtent: 30,
     motion: {
-      trader: { from: [2, 0, 0], to: [-8, 2, 0] },
-      smack: { from: [10, -4, 0], to: [10, -4, 0] },
-      lod6: { from: [10, 32, 0.2], to: [10, 32, 0.2] },
+      trader: { from: [0, 0, 0], to: [4.57, -2.04, 0] },
+      smack: { from: [0, 0, 0], to: [-1.31, -0.74, 0] },
     },
     cast: [] },
   // 2: 7.87–12.30 — «Чёрный флаг с черепом означал: перед тобой пират, беги или готовься к бою.»
@@ -125,38 +124,38 @@ export const SHOTS = [
   { id: 'p2', s: 236, e: 369, set: 'harbor', light: 'noon', fov: 54, flagMode: 'black',
     cam: [3.0, 17.8, -8.4], look: [2.3, 19.9, -0.66], camTo: [2.55, 18.3, -8.55], lookTo: [2.24, 19.82, -0.66],
     bounds: [0.8, 5.2, 16, 20.5, -10.5, -5.2], shadowExtent: 12,
-    fx: [{ where: 'hero', side: 1, z: -2.1, t: 11.8, scale: 1.0, life: 2.4 }],
+    fx: [{ where: 'hero', side: 1, z: -2.1, t: 11.8, scale: 1.15, life: 2.4 }],
     cast: [] },
   // 3a: 12.30–14.97 — «Поэтому пираты шли под чужим флагом:»
   // Wide harbour view: the pirate ship flying the big trading flag, town and fort behind.
   { id: 'p3a', s: 369, e: 449, set: 'harbor', light: 'noon', fov: 54,
     cam: [-26, 11, -20], look: [0, 10, 0], camTo: [-24.4, 11.4, -18.6], lookTo: [0.4, 10, 0],
     bounds: [-30, -20, 8, 15, -24, -14], shadowExtent: 26,
-    motion: { hero: { from: [0, 0, 0], to: [1.4, 1.7, 0] }, trader: { from: [0.6, -0.4, 0], to: [-0.6, -1.2, 0] } },
+    motion: { trader: { from: [0, 0, 0], to: [3.65, -1.63, 0] }, smack: { from: [0, 0, 0], to: [-1.05, -0.6, 0] } },
     cast: [] },
   // 3b: 14.97–16.63 — «торговым, рыбацким»
-  // Close catalogue beat: merchantman under trade colours at left, fishing smack with fish flag
-  // at right, the pirate ship beyond.
-  { id: 'p3b', s: 449, e: 499, set: 'harbor', light: 'noon', fov: 56,
-    cam: [4, 10, -32], look: [5.5, 8.4, 0], camTo: [4.25, 10.15, -31.2], lookTo: [5.5, 8.4, 0],
-    bounds: [2, 6.5, 8, 12.5, -36, -28], shadowExtent: 26,
+  // Catalogue beat from the bay mouth: merchantman under trade colours at left, fishing smack
+  // with fish flag at right, the pirate ship between them in the roads.
+  { id: 'p3b', s: 449, e: 499, set: 'harbor', light: 'noon', fov: 66,
+    cam: [1, 11, -72], look: [1, 7.8, 4], camTo: [1.3, 10.7, -71], lookTo: [1, 7.8, 4],
+    bounds: [-4, 6, 7, 14, -78, -66], shadowExtent: 30,
     motion: {
-      trader: { from: [-5.5, -0.5, 0], to: [-6.1, -0.75, 0] },
-      smack: { from: [16.5, -21.5, 0.15], to: [16.2, -21.2, 0.17] },
+      trader: { from: [0, 0, 0], to: [2.74, -1.22, 0] },
+      smack: { from: [0, 0, 0], to: [-1.31, -0.74, 0] },
     },
     cast: [] },
   // 3c: 16.63–17.87 — «или флагом „терпящего бедствие“.»
   // The smack alone, heeling, distress colours clear against the open sea.
-  { id: 'p3c', s: 499, e: 536, set: 'harbor', light: 'noon', fov: 46, smackFlag: 'distress',
-    cam: [6, 12.5, 11.5], look: [-12.8, 6.1, 19.4], camTo: [5.6, 12.35, 11.75], lookTo: [-12.8, 6.1, 19.4],
-    bounds: [3, 9, 10, 15, 8.5, 15], shadowExtent: 22,
+  { id: 'p3c', s: 499, e: 536, set: 'harbor', light: 'noon', fov: 44, smackFlag: 'distress',
+    cam: [-3, 10.5, 7], look: [-26.2, 7.6, 20.6], camTo: [-2.6, 10.3, 7.6], lookTo: [-26.2, 7.6, 20.6],
+    bounds: [-8, 2, 7, 14, 3, 11], shadowExtent: 24,
     cast: [] },
   // 4: 17.87–20.77 — «Жертва видела мирное судно и не меняла курс.»
   // Golden afternoon: the merchantman under full sail glides across the bay, never altering course.
   { id: 'p4', s: 536, e: 623, set: 'harbor', light: 'golden', fov: 50,
     cam: [2, 11, -42], look: [17.5, 10.6, -2], camTo: [2.6, 11.3, -40.8], lookTo: [17.5, 10.6, -2],
     bounds: [-0.5, 5, 9, 13.5, -46, -38], shadowExtent: 26,
-    motion: { trader: { from: [5, 0.5, 0], to: [1, 1.5, 0] } },
+    motion: { trader: { from: [-2, 2, 0], to: [2.74, -0.12, 0] } },
     cast: [] },
   // 5: 20.77–24.57 — «Капитаны смеялись: „Пираты под торговым флагом?“»
   // Captain's cabin: the merchant captain and his mate roaring with laughter behind the chart desk.
@@ -211,8 +210,8 @@ export const SHOTS = [
     cam: [-8, 24, -48], look: [8, 5, 2], camTo: [-7.3, 23.4, -47.2], lookTo: [8, 5, 2],
     bounds: [-12, -4, 20, 27, -52, -43], shadowExtent: 30,
     motion: {
-      hero: { from: [5, 10, 0], to: [-3, -2, 0] },
-      trader: { from: [-6, 0, 0.4], to: [-3, -1, -0.9] },
+      hero: { from: [1.5, 12.5, 0], to: [1.5, -2, 0] },
+      trader: { from: [0, 0, 0], to: [3.65, -1.63, 0] },
     },
     cast: [] },
   // 9: 32.77–35.77 — «На мачте дёргали верёвку — и торговый флаг падал.»
@@ -267,8 +266,8 @@ export const SHOTS = [
   { id: 'p11', s: 1131, e: 1224, set: 'harbor', light: 'sunset', fov: 58,
     cam: [-14, 5, -36], look: [5.5, 8, -1], camTo: [-13.0, 5.4, -35.0], lookTo: [5.5, 8, -1],
     bounds: [-18, -10, 3, 7.5, -40, -32], shadowExtent: 26,
-    motion: { trader: { from: [-11.4, 2.6, -0.80], to: [-9.5, 1.5, -0.92], knockAt: 2.53 } },
-    fx: [{ where: 'hero', side: -1, z: -2.1, t: 40.23, scale: 1.12, life: 3.0 }],
+    motion: { trader: { from: [-3, 1, 0], to: [0.55, -0.59, 0], knockAt: 2.53 } },
+    fx: [{ where: 'hero', side: -1, z: -9.5, t: 40.23, scale: 1.36, life: 3.0 }],
     cast: [] },
   // 12: 40.80–44.80 — «И вот здесь самое странное: пираты не гнались за кораблями.»
   // Calm golden hero deck: the captain watches through his spyglass, crew relaxed, the
@@ -291,11 +290,11 @@ export const SHOTS = [
       }),
     ] },
   // 13: 44.80–47.73 — «Они заставляли корабли сами подойти к ним.»
-  // High over the bay: the merchantman turns hard and bears down on the pirate ship.
+  // High over the bay: the merchantman bears straight down on the pirate ship under full sail.
   { id: 'p13', s: 1344, e: 1432, set: 'harbor', light: 'sunset', fov: 60,
     cam: [-4, 21, -38], look: [6.5, 4.5, 0], camTo: [-3.2, 20.4, -36.8], lookTo: [6.5, 4.5, 0],
     bounds: [-9, 1, 18, 24, -44, -33], shadowExtent: 30,
-    motion: { trader: { from: [-1.2, -4.2, -0.30], to: [-6.5, 1.5, -0.95] } },
+    motion: { trader: { from: [-3, 0, 0], to: [0.515, -1.573, 0] } },
     cast: [] },
   // 14: 47.73–51.87 — «Это как если бы грабитель стучался в дверь не с оружием, а с пиццей.»
   // Harbour tavern on a bright noon: masked robber on the step, knocking politely with one hand

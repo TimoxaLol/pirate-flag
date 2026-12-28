@@ -301,6 +301,11 @@ export function drawCast(g, who, o = {}, f = 0) {
   const R = o.R || 'hang', L = o.L || 'hang';
   const hB = o.handB || handPos(R, 1, f, walk, stride, o.wavePhase || 0);
   const hF = o.handF || handPos(L, -1, f, walk, -stride, (o.wavePhase || 0) + Math.PI);
+  // held prop: drawn first at the exact hand centre, then the hand ink circle closes over the grip
+  const heldProp = (h, isR) => {
+    if (o.prop && (o.propSide || 'R') === (isR ? 'R' : 'L')) propDraw(g, o.prop, X(h[0]), Y(h[1]), f);
+    hand(h);
+  };
   limb(shB, hB, o.bendB ?? -0.12); hand(hB);
 
   // capsule torso with flat shaded edge, collar, tie / period detail
@@ -445,7 +450,10 @@ export function drawCast(g, who, o = {}, f = 0) {
   }
   g.restore();
 
-  limb(shF, hF, o.bendF ?? 0.12); hand(hF);
+  // prop in the back (R) hand is painted over the finished torso, then the gripping hand back on top
+  if (o.prop && (o.propSide || 'R') === 'R') { propDraw(g, o.prop, X(hB[0]), Y(hB[1]), f); hand(hB); }
+
+  limb(shF, hF, o.bendF ?? 0.12); heldProp(hF, false);
 
   // Two leather shoulder straps when Morris plays the accordion (behind the 3D instrument).
   if (o.accordion) {

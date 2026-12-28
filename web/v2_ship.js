@@ -5,7 +5,8 @@
 // and gun barrels, three masts with tops/yards, billowed cloth sails, LineSegments rigging
 // with shrouds, ratlines, stays, backstays, lifts & braces, cloth flags and masthead pennant.
 import * as THREE from './lib/three.module.js';
-import { getM, getFlags } from './v2_materials.js';
+import { getM, getFlags, wakeTexture } from './v2_materials.js';
+import { rng } from './pirate_base.js';
 import { makeFlagCloth, makePennant, makeSail, makeFallenFlag } from './v2_cloth.js';
 
 const M = getM();
@@ -115,6 +116,54 @@ export function getMastDef(kind) {
   // mid/lod ships keep the silhouette with fewer sails (furled lower sail hidden on LODs)
   const keep = kind === 'mid' ? [2, 2, 2] : [2, 2, 1];
   return d.map((m, i) => ({ ...m, sails: m.sails.slice(0, keep[i]), yards: m.yards.slice(0, keep[i]) }));
+}
+
+
+// ---------- foam wake / bow wave / waterline foam ----------
+let _wakeTex = null, _foamTex = null;
+function sharedWakeTex() { if (!_wakeTex) _wakeTex = wakeTexture(); return _wakeTex; }
+function sharedFoamTex() {
+  if (_foamTex) return _foamTex;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d'); const r = rng(5151);
+  for (let i = 0; i < 2800; i++) {
+    const x = r() * 256, yy = Math.pow(r(), 1.55);       // dense at the hull (v=0), feathering outward
+    const a = (1 - yy) * (0.30 + r() * 0.55);
+    g.fillStyle = `rgba(238,248,250,${a.toFixed(3)})`;
+    g.beginPath(); g.ellipse(x, (1 - yy) * 63, 1.4 + r() * 6.5, 0.7 + r() * 2.2, 0, 0, 6.283); g.fill();
+  }
+  // a few longer streak lines parallel to the hull
+  for (let i = 0; i < 26; i++) {
+    const y = 50 + r() * 12, x = r() * 256, l = 22 + r() * 60;
+    g.strokeStyle = `rgba(245,252,252,${(0.18 + r() * 0.30).toFixed(3)})`; g.lineWidth = 1 + r() * 2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - 0.5) * 3); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  _foamTex = t; return t;
+}
+function wakeQuad(z0, z1, w0, w1, u0, u1, y) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([
+    -w0 / 2, y, z0, w0 / 2, y, z0, -w1 / 2, y, z1, w1 / 2, y, z1], 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute([u0, 0, u0, 1, u1, 0, u1, 1], 2));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  geo.setIndex([0, 2, 1, 1, 2, 3]);
+  return geo;
+}
+function foamStrip(side, hb) {
+  const n = 46, pos = [], uv = [], idx = [], y = WATERLINE + 0.085;
+  for (let i = 0; i <= n; i++) {
+    const z = BOWT + 0.25 + (STERN - 0.15 - (BOWT + 0.25)) * (i / n);
+    pos.push(side * (hb(z) - 0.10), y, z, side * (hb(z) + 0.34), y, z);
+    uv.push(z / 2.2, 0, z / 2.2, 1);
+    if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
 }
 
 // ---------------- ship builder ----------------
@@ -456,16 +505,38 @@ export function makeShip(opt = {}) {
       sm.position.set(0, sd.y - sd.h / 2 - 0.05, z - 0.44);
       sm.castShadow = !LOD; sm.frustumCulled = false;
       m.add(sm); sails.push({ sail: s, mesh: sm, phase: md.z * 0.7 + i });
+      if (!LOD) {
+        const clewY = sd.y - sd.h - 0.05 + (sd.r || 0) * 0.88, clewZ = z - 0.44 - (sd.b || 0) * 0.9;
+        for (const side of [-1, 1]) {
+          const cx = side * sd.wB * 0.44;
+          // sheet: sail clew down and aft to the rail
+          const az = z + (md.name === 'mizzen' ? 1.9 : 2.5), sx = side * (hb(az) + 0.14), sy = railTop(az) - 0.06;
+          L([cx, clewY, clewZ], [sx, sy, az]);
+          // clewline: clew back up to the yard / mast cap
+          L([cx, clewY, clewZ], [side * sd.wT * 0.30, sd.y + 0.05, z - 0.34]);
+        }
+      }
     });
     // ---------- rigging lines ----------
     if (!LOD) {
       // shrouds with ratlines: 3 lines per side from platform to hull channel
       for (const side of [-1, 1]) {
         const topY = md.lowerTop - 0.25, topX = side * (md.platR * 0.72);
+        // channel (chain-wale) projecting from the hull, iron strop, and three deadeyes
+        const cz = z + 0.72 + (md.name === 'fore' ? 0.25 : 0);
+        const chY = railTop(cz) - 0.44;
+        m.add(put(box(0.36, 0.09, 1.78, mats.beam), side * (hb(cz) + 0.18), chY, cz));
+        m.add(put(box(0.055, 0.11, 1.86, mats.iron), side * (hb(cz) + 0.355), chY, cz));
+        for (let k = 0; k < 3; k++) {
+          const dz = cz - 0.60 + k * 0.44, dx = side * (hb(dz) + 0.27);
+          m.add(put(cyl(0.070, 0.070, 0.12, 10, mats.spars), dx, chY + 0.15, dz));
+          m.add(put(torus(0.088, 0.024, mats.iron, 5, 12), dx, chY + 0.15, dz, 0, Math.PI / 2, 0));
+          m.add(spar([dx, chY + 0.21, dz], [dx * 0.985, chY + 0.34, dz], 0.014, 0.014, mats.spars, 4));
+        }
         const anchors = [];
         for (let k = 0; k < 3; k++) {
           const az = z + 0.15 + k * 0.48 + (md.name === 'fore' ? 0.25 : 0);
-          const ax = side * (hb(az) + 0.22), ay = railTop(az) - 0.10;
+          const ax = side * (hb(az) + 0.27), ay = chY + 0.25;
           L([topX - side * k * 0.06, topY, z + 0.15 + k * 0.06], [ax, ay, az]);
           anchors.push([ax, ay, az, topX - side * k * 0.06, topY, z + 0.15 + k * 0.06]);
         }
@@ -497,6 +568,7 @@ export function makeShip(opt = {}) {
         });
       }
     }
+    group.add(m);   // <-- mast, tops, yards, sails, channels must be part of the ship!
   }
   // stays between masts & to the bowsprit
   const mz0 = mastsDef[0], mz1 = mastsDef[1], mz2 = mastsDef[2];
@@ -520,20 +592,58 @@ export function makeShip(opt = {}) {
     L([0, mz1.lowerTop - 0.2, mz1.z], [0, 0.8, mz0.z - 1.4]);
     L([0, mz2.lowerTop - 0.2, mz2.z], [0, 1.1, mz1.z + 1.4]);
   }
-  const rigGeo = new THREE.BufferGeometry();
-  rigGeo.setAttribute('position', new THREE.Float32BufferAttribute(rigPts, 3));
-  const rig = new THREE.LineSegments(rigGeo, new THREE.LineBasicMaterial({ color: opt.rigColor || '#2a2118' }));
-  rig.frustumCulled = false;
-  group.add(rig);
+  // Rigging is real thin rope geometry (merged 4-sided tubes), never GL lines: crisp at any
+  // distance, casts no shadow, and immune to line-rasterizer artefacts near the camera.
+  {
+    const list = [], A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3();
+    const Q = new THREE.Quaternion(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+    const rr = LOD ? 0.032 : 0.024;
+    for (let i = 0; i < rigPts.length; i += 6) {
+      A.set(rigPts[i], rigPts[i + 1], rigPts[i + 2]); B.set(rigPts[i + 3], rigPts[i + 4], rigPts[i + 5]);
+      D.subVectors(B, A); const len = D.length(); if (len < 1e-4) continue;
+      const cg = new THREE.CylinderGeometry(rr, rr, len, 4, 1, true);
+      Q.setFromUnitVectors(UP, D.normalize());
+      M.compose(A.add(B).multiplyScalar(0.5), Q, ONE);
+      cg.applyMatrix4(M); list.push(cg);
+    }
+    const rig = new THREE.Mesh(mergeGeos(list), new THREE.MeshStandardMaterial({ color: opt.rigColor || '#2a2118', roughness: 0.94, metalness: 0.0, envMapIntensity: 0.4 }));
+    rig.castShadow = false; rig.receiveShadow = false; rig.frustumCulled = false; rig.name = 'rigging';
+    group.add(rig);
+  }
 
   // ---------- flags ----------
   const flagsG = new THREE.Group(); group.add(flagsG);
   const mainM = mastsDef[1], foreM = mastsDef[0];
   const flagW = opt.flagW || (LOD ? 3.0 : 4.0), flagH = flagW * 0.60;
   const flags = {};
+  // A visible wooden jackstaff beside the mast + turned brass truck, iron braces back to the mast,
+  // and a real halyard: masthead block → staff truck → down past the hoist to a deck cleat.
+  // Every flag therefore flies from a staff/halyard that can be seen holding it.
+  function addFlagStaff(fx, fz, mastZ, topY, baseY, mastTopY) {
+    const sg = new THREE.Group(); sg.name = 'flagStaff';
+    const sTop = topY + 0.42, sBase = Math.max(0.04, baseY);
+    sg.add(spar([fx, sBase, fz], [fx, sTop, fz], 0.072, 0.044, mats.spars, 8));
+    sg.add(put(sph(0.10, mats.brass, 10), fx, sTop + 0.06, fz));
+    // wooden/iron brackets tying the staff to the mast so it cannot float
+    for (const by of [sBase + 1.12, (sBase + sTop) * 0.52, sTop - 1.55]) {
+      sg.add(spar([fx * 0.15, by, mastZ], [fx, by, fz], 0.05, 0.05, mats.iron, 6));
+      sg.add(put(torus(0.085, 0.028, mats.iron, 5, 10), fx, by, fz, Math.PI / 2, 0, 0));
+    }
+    // masthead halyard block + two visible rope parts (hauling part and after part)
+    sg.add(spar([0.0, mastTopY - 0.35, mastZ - 0.04], [fx, sTop - 0.08, fz], 0.024, 0.024, mats.rope, 6));
+    sg.add(spar([fx + 0.055, sTop - 0.08, fz + 0.03], [fx + 0.075, sBase + 0.35, fz + 0.10], 0.026, 0.026, mats.rope, 6));
+    sg.add(spar([fx - 0.05, sTop - 0.08, fz - 0.02], [fx - 0.04, sBase + 0.35, fz + 0.04], 0.022, 0.022, mats.rope, 6));
+    sg.add(put(sph(0.075, mats.iron, 8), 0, mastTopY - 0.35, mastZ - 0.04));
+    sg.add(put(box(0.22, 0.13, 0.13, mats.beam), fx + 0.07, sBase + 0.32, fz + 0.09));
+    // two brass hoist rings (upper and lower lift) gripping the staff
+    for (const ry of [sTop - 0.06, topY - flagH + 0.02]) sg.add(put(torus(0.10, 0.025, mats.brass, 6, 12), fx, ry, fz, Math.PI / 2, 0, 0));
+    flagsG.add(sg);
+  }
   if (kind === 'hero') {
     const anchorY = mainM.tgTop - flagH / 2 - 0.55;
+    // hoist sits on a jackstaff 0.24 m off the main mast, 0.46 m forward of its axis
     flags.anchor = { x: 0.24, y: anchorY, z: mainM.z - 0.46 };
+    addFlagStaff(flags.anchor.x, flags.anchor.z, mainM.z, mainM.tgTop, 0.0, mainM.tgTop);
     flags.trade = makeFlagCloth(FLAGS.trade.map, flagW, flagH, { phase: 0.3, amp: 0.95, sag: 0.55 });
     flags.black = makeFlagCloth(FLAGS.black.map, flagW, flagH, { phase: 1.1, amp: 1.0, sag: 0.50 });
     for (const c of [flags.trade, flags.black]) { c.mesh.position.set(flags.anchor.x, flags.anchor.y, flags.anchor.z); flagsG.add(c.mesh); }
@@ -544,19 +654,39 @@ export function makeShip(opt = {}) {
     flags.fallen = makeFallenFlag(FLAGS.trade.map, 3.3, 2.05, 5);
     flags.fallen.position.set(0.35, 0.028, 0.25); flags.fallen.rotation.y = 0.55; flags.fallen.visible = false;
     group.add(flags.fallen);
-    // mizzen gaff pennant
+    // mizzen gaff pennant on its own short staff
+    addFlagStaff(0.16, mz2.z - 0.40, mz2.z, mz2.tgTop - 1.25, QD_Y, mz2.tgTop);
     flags.top = makeFlagCloth(FLAGS[opt.flagTop || 'trade'].map, 2.2, flagH * 0.78, { phase: 2.2, amp: 0.8, sag: 0.35 });
     flags.top.mesh.position.set(0.16, mz2.tgTop - 1.25, mz2.z - 0.40); flagsG.add(flags.top.mesh);
   } else {
     const fk = opt.flag || 'trade';
+    const hx = 0.16, hz = foreM.z - 0.34;
+    addFlagStaff(hx, hz, foreM.z, foreM.tgTop, 0.0, foreM.tgTop);
     const cloth = makeFlagCloth(FLAGS[fk].map, flagW, flagH, { phase: 0.8 + (opt.seed || 0), amp: 0.85, sag: 0.5, segX: LOD ? 12 : 20, segY: LOD ? 7 : 10 });
-    cloth.mesh.position.set(0.16, foreM.tgTop - flagH / 2 - 0.35, foreM.z - 0.34);
+    cloth.mesh.position.set(hx, foreM.tgTop - flagH / 2 - 0.35, hz);
     flagsG.add(cloth.mesh);
     flags.main = cloth;
     flags.kind = fk;
     if (!LOD) {
       flags.pennant = makePennant(FLAGS.navy.map, 3.4, 0.34, { color: '#ffd9a0' });
       flags.pennant.mesh.position.set(0.06, mainM.tgTop + 0.22, mainM.z); flagsG.add(flags.pennant.mesh);
+    }
+  }
+
+  // ---------- wake, bow wave & waterline foam (ships visibly sit in and move through water) ----------
+  {
+    const wakeMat = new THREE.MeshBasicMaterial({ map: sharedWakeTex(), transparent: true, opacity: 0.84, depthWrite: false, side: THREE.DoubleSide, color: '#f3fbfb' });
+    const wl = HB * 3.1, yw = WATERLINE + 0.11;
+    const wakeGeo = wakeQuad(STERN - 2.2, STERN + 30, wl, wl, 0.98, 0.02, yw);
+    const west = new THREE.Mesh(wakeGeo, wakeMat); west.renderOrder = 2; west.frustumCulled = false; group.add(west);
+    const bowGeo = wakeQuad(BOWT + 0.4, BOWT - 7.2, HB * 2.5, HB * 2.5, 0.0, 0.94, yw);
+    const bowM = new THREE.Mesh(bowGeo, wakeMat); bowM.renderOrder = 2; bowM.frustumCulled = false; group.add(bowM);
+    if (!LOD) {
+      const foamMat = new THREE.MeshBasicMaterial({ map: sharedFoamTex(), transparent: true, opacity: 0.90, depthWrite: false, side: THREE.DoubleSide, color: '#f6fdfd' });
+      for (const side of [-1, 1]) { const fm = new THREE.Mesh(foamStrip(side, hb), foamMat); fm.renderOrder = 3; fm.frustumCulled = false; group.add(fm); }
+      // stern churn right under the counter
+      const st = wakeQuad(STERN - 1.2, STERN + 3.2, HB * 1.8, HB * 2.6, 0.72, 0.98, yw + 0.01);
+      const stm = new THREE.Mesh(st, foamMat); stm.renderOrder = 3; stm.frustumCulled = false; group.add(stm);
     }
   }
 

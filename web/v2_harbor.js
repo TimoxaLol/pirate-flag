@@ -10,44 +10,165 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smoother = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// ---------- cannon burst FX (stateless: driven by time since shot.fx[k].t) ----------
-function makeBurst() {
-  const g = new THREE.Group(); g.visible = false; g.name = 'burst';
-  const flashMat = new THREE.MeshBasicMaterial({ color: '#ffe9a6', toneMapped: false });
-  const flash = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), flashMat); g.add(flash);
-  const core = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })); g.add(core);
-  const puffs = [];
-  const r = rng(4711);
-  for (let i = 0; i < 11; i++) {
-    const m = new THREE.MeshStandardMaterial({ color: i < 6 ? '#f1ece2' : '#d9d4c8', roughness: 1, transparent: true, opacity: 0.9, depthWrite: false });
-    const s = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 7), m);
-    puffs.push({ m: s, mat: m, delay: i * 0.035 + r() * 0.04, vx: 2.6 + r() * 3.8, vy: 0.3 + r() * 1.6, vz: (r() - 0.5) * 2.8, life: 1.7 + r() * 1.0, r0: 0.35 + r() * 0.3, drift: 0.5 + r() * 0.8, ox: (r() - 0.5) * 0.5, oy: (r() - 0.5) * 0.25, oz: (r() - 0.5) * 0.5 });
-    g.add(s);
+// ---------- cannon & water splash FX (stateless: driven by time since shot.fx[k].t) ----------
+// Soft radial smoke texture shared by every smoke/spray sprite (crisp, no post-processing).
+let _puffTex = null;
+function puffTex() {
+  if (_puffTex) return _puffTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+  gr.addColorStop(0.0, 'rgba(255,255,255,0.96)');
+  gr.addColorStop(0.35, 'rgba(255,255,255,0.80)');
+  gr.addColorStop(0.62, 'rgba(255,255,255,0.46)');
+  gr.addColorStop(0.84, 'rgba(255,255,255,0.14)');
+  gr.addColorStop(1.0, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  // a few irregular inner density blotches so puffs do not look like perfect circles
+  g.globalCompositeOperation = 'lighter';
+  for (const [x, y, r, a] of [[48, 52, 34, 0.22], [80, 70, 30, 0.18], [66, 44, 22, 0.16]]) {
+    const b = g.createRadialGradient(x, y, 1, x, y, r);
+    b.addColorStop(0, `rgba(255,255,255,${a})`); b.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = b; g.fillRect(0, 0, 128, 128);
   }
-  return { group: g, flash, core, puffs, flashMat };
+  _puffTex = new THREE.CanvasTexture(c);
+  return _puffTex;
 }
-function poseBurst(b, ox, oy, oz, nx, nz, age, scale, life = 2.6) {
+function makeBurst(kind = 'cannon') {
+  const g = new THREE.Group(); g.visible = false; g.name = kind === 'splash' ? 'splash' : 'burst';
+  const r = rng(kind === 'splash' ? 9173 : 4711);
+  const tex = puffTex();
+  if (kind === 'splash') {
+    const foamMat = new THREE.MeshBasicMaterial({ color: '#eef8fb', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
+    const foam = new THREE.Mesh(new THREE.RingGeometry(0.35, 1.0, 28), foamMat);
+    foam.rotation.x = -Math.PI / 2; g.add(foam);
+    const foam2 = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.0, 28), foamMat.clone());
+    foam2.rotation.x = -Math.PI / 2; g.add(foam2);
+    const drops = [];
+    for (let i = 0; i < 30; i++) {
+      const mat = new THREE.SpriteMaterial({ map: tex, color: i % 3 ? '#f1fbff' : '#b9e0ec', transparent: true, opacity: 0.92, depthWrite: false });
+      const s = new THREE.Sprite(mat); g.add(s);
+      const a = (i / 30) * Math.PI * 2 + r() * 0.4, sp = 1.3 + r() * 3.2;
+      drops.push({ s, mat, a, sp, vy: 4.6 + r() * 5.2, delay: r() * 0.16, size: 0.45 + r() * 0.75, life: 1.2 + r() * 0.9 });
+    }
+    return { group: g, kind, foam, foam2, drops };
+  }
+  // --- muzzle flash: layered hot core + forward flame tongues (no post FX) ---
+  const flash = new THREE.Group();
+  const fMat = (col, op = 1) => new THREE.MeshBasicMaterial({ color: col, transparent: op < 1, opacity: op, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const tdefs = [[0, 0, 2.35, 0.56, '#ff6a16', 0.95], [0.42, 0.14, 1.72, 0.40, '#ff8a22', 0.95], [-0.40, -0.12, 1.82, 0.42, '#ff9a2c', 0.95],
+    [0.06, -0.46, 1.52, 0.36, '#ffb03c', 0.95], [-0.08, 0.48, 1.58, 0.37, '#ffbe48', 0.95], [0.72, -0.20, 1.22, 0.30, '#ff7b1e', 0.9],
+    [-0.68, 0.22, 1.26, 0.30, '#ff8e28', 0.9], [0.20, 0.78, 1.18, 0.29, '#ffa634', 0.9], [-0.16, -0.80, 1.20, 0.29, '#ffb842', 0.9],
+    [0, 0, 1.42, 0.28, '#fff0be', 1]];
+  for (const [rx, ry, len, rad, col, op] of tdefs) {
+    const geo = new THREE.ConeGeometry(rad, len, 8, 1, true); geo.translate(0, len / 2, 0); geo.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(geo, fMat(col, op)); m.rotation.set(ry, rx, 0); m.userData.baseOp = op; flash.add(m);
+  }
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.58, 14, 10), fMat('#fffbe8'));
+  core.userData.baseOp = 1;
+  flash.add(core);
+  g.add(flash);
+  // short-lived additive glow sprite at the muzzle (the fire lights the air)
+  const glowCol = new THREE.Color('#ffb45c');
+  const glowMat = new THREE.SpriteMaterial({ map: tex, color: '#ffb45c', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const glow = new THREE.Sprite(glowMat); g.add(glow);
+  // --- sparks: hot embers thrown ahead of the muzzle ---
+  const sparks = [];
+  for (let i = 0; i < 18; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffd06a' : '#ff9b32', toneMapped: false, transparent: true, opacity: 1 });
+    const s = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 5), mat); g.add(s);
+    sparks.push({ s, mat, vx: 5.5 + r() * 9.0, vy: (r() - 0.25) * 2.8, vz: (r() - 0.5) * 4.6, sz: 0.045 + r() * 0.075, life: 0.45 + r() * 0.55 });
+  }
+  // --- rolling powder smoke: 28 soft sprites, sunlit tops over cool shaded base puffs ---
+  const puffs = [];
+  for (let i = 0; i < 28; i++) {
+    const base = i < 15 ? '#f4f0e8' : (i < 23 ? '#dcd8d0' : '#bdbcc0');
+    const mat = new THREE.SpriteMaterial({ map: tex, color: base, transparent: true, opacity: 0.9, depthWrite: false });
+    const s = new THREE.Sprite(mat); g.add(s);
+    const lat = (r() - 0.5);
+    puffs.push({ s, mat, delay: r() * 0.16 + i * 0.005, vx: 1.5 + r() * 3.0, vy: 0.55 + r() * 2.1 + (i < 15 ? 0.75 : 0), vz: lat * 3.8,
+      size: 0.58 + r() * 0.62, grow: 2.3 + r() * 2.0, life: 1.9 + r() * 1.3, ox: lat * 0.38, oy: (r() - 0.4) * 0.34, oz: (r() - 0.5) * 0.5, dark: i >= 15 });
+  }
+  for (const p of puffs) p.col = p.mat.color.clone();
+  return { group: g, kind, flash, core, glow, glowMat, glowCol, sparks, puffs };
+}
+const _flashZ = new THREE.Vector3(0, 0, 1), _flashQ = new THREE.Quaternion(), _flashN = new THREE.Vector3();
+const _burstTint = new THREE.Color();
+function poseBurst(b, ox, oy, oz, nx, nz, age, scale = 1, life = 3.2, tint = null) {
   if (age < 0 || age > life) { b.group.visible = false; return; }
   b.group.visible = true;
-  const fa = age / 0.16;
-  b.flash.visible = b.core.visible = fa < 1;
-  if (fa < 1) {
-    const s = (0.35 + fa * 1.6) * scale;
-    b.flash.position.set(ox + nx * 0.5 * scale, oy, oz + nz * 0.5 * scale); b.flash.scale.set(s * 1.25, s, s * 1.25);
-    b.core.position.copy(b.flash.position); b.core.scale.set(s * 0.7, s * 0.65, s * 0.7);
-    b.flashMat.opacity = 1;
+  b.group.position.set(ox, oy, oz);
+  if (b.kind === 'splash') {
+    // expanding foam rings on the water + fan of spray droplets
+    const k = Math.min(1, age / life);
+    const fs = (0.8 + 2.6 * (1 - Math.pow(1 - Math.min(1, age / 1.3), 2.2))) * scale;
+    b.foam.position.y = 0.025; b.foam.scale.set(fs * 0.80, fs * 0.80, 1);
+    b.foam.material.opacity = 0.86 * Math.pow(Math.max(0, 1 - k), 1.25);
+    b.foam2.position.y = 0.032; b.foam2.scale.set(fs * 0.62, fs * 0.62, 1);
+    b.foam2.material.opacity = 0.72 * Math.pow(Math.max(0, 1 - k), 1.55);
+    for (const d of b.drops) {
+      const a = age - d.delay;
+      if (a < 0 || a > d.life) { d.s.visible = false; continue; }
+      d.s.visible = true;
+      const kk = a / d.life;
+      const h = d.vy * a - 4.6 * a * a;
+      const rr = d.sp * a * scale;
+      d.s.position.set(Math.cos(d.a) * rr, Math.max(0.02, h * scale + 0.15 * Math.sin(a * 7 + d.a) * (1 - kk)), Math.sin(d.a) * rr * 0.45);
+      const sz = d.size * scale * (1.0 + 0.8 * a) * (1 - 0.55 * kk);
+      d.s.scale.set(sz * 1.15, sz * 1.25, 1);
+      d.mat.opacity = Math.sin(Math.min(1, kk * 4.2) * Math.PI * 0.5) * Math.pow(Math.max(0, 1 - kk), 0.85) * 0.92;
+    }
+    return;
   }
+  // flash: a sharp 0.21 s starburst with flame tongues reaching out from the muzzle
+  const fa = age / 0.21;
+  b.flash.visible = fa < 1;
+  if (fa < 1) {
+    const pop = 0.60 + 0.90 * Math.sin(Math.min(1, fa * 1.7) * Math.PI * 0.5), fade = Math.pow(1 - fa, 0.60);
+    _flashN.set(nx, 0, nz).normalize();
+    _flashQ.setFromUnitVectors(_flashZ, _flashN);
+    b.flash.position.set(nx * 0.42 * scale, 0, nz * 0.42 * scale);
+    b.flash.quaternion.copy(_flashQ);
+    b.flash.scale.set(scale * (0.72 + 0.42 * pop), scale * (0.72 + 0.42 * pop), scale * pop * 1.12);
+    for (const t of b.flash.children) { if (t.material) t.material.opacity = Math.min(1, (t.userData.baseOp ?? 1) * fade); }
+  }
+  // additive muzzle glow: bursts out with the flash, hangs for ~0.4 s and dies away
+  const ga = age / 0.42;
+  if (ga < 1) {
+    b.glow.visible = true;
+    const gd = scale * (1.05 + 2.6 * (1 - Math.pow(1 - Math.min(1, age / 0.12), 2)));
+    b.glow.position.set(nx * gd, 0.05, nz * gd);
+    const gs = scale * (3.1 + 3.4 * Math.sin(Math.min(1, ga * 2.2) * Math.PI * 0.5));
+    b.glow.scale.set(gs, gs, 1);
+    if (tint) b.glowMat.color.copy(b.glowCol).multiply(tint); else b.glowMat.color.copy(b.glowCol);
+    b.glowMat.opacity = Math.pow(1 - ga, 1.7) * 0.9;
+  } else b.glow.visible = false;
+  // embers
+  for (const sp of b.sparks) {
+    if (age > sp.life) { sp.s.visible = false; continue; }
+    sp.s.visible = true;
+    const d = sp.vx * age * (1 - 0.28 * age);
+    sp.s.position.set(nx * (0.25 + d) * scale + (-nz) * sp.vz * age * scale, sp.vy * age - 5.2 * age * age + 0.15, nz * (0.25 + d) * scale + nx * sp.vz * age * scale);
+    const k = age / sp.life, sz = sp.sz * scale * (1 - 0.7 * k);
+    sp.s.scale.set(sz, sz, sz); sp.mat.opacity = Math.pow(1 - k, 0.7);
+  }
+  // rolling smoke: jets out fast, then hangs, expands, rises and thins in the wind
   for (const p of b.puffs) {
     const a = age - p.delay;
-    if (a < 0 || a > p.life) { p.m.visible = false; continue; }
-    p.m.visible = true;
+    if (a < 0 || a > p.life) { p.s.visible = false; continue; }
+    p.s.visible = true;
     const k = a / p.life;
-    const e = 1 - Math.pow(1 - Math.min(1, a / 0.9), 2.2);
-    const dist = p.vx * e * scale;
-    p.m.position.set(ox + nx * (0.4 + dist) + p.ox * scale + p.ox * k, oy + p.oy * scale + p.vy * a * scale * 0.75 + k * p.drift * 1.6, oz + nz * (0.4 + dist) + p.oz * scale + p.oz * k);
-    const s = (p.r0 + a * 1.25) * scale * (0.75 + 0.5 * e);
-    p.m.scale.set(s, s * 0.9, s);
-    p.mat.opacity = Math.pow(Math.max(0, 1 - k), 1.3) * 0.82;
+    const e = 1 - Math.pow(1 - Math.min(1, a / 0.95), 2.4);
+    const fwd = (0.35 + p.vx * e + p.vx * 0.10 * a) * scale;
+    const side = p.vz * Math.pow(e, 0.85) * scale;
+    const drift = 0.55 * a * scale;                       // harbour breeze carries the bank downwind (+X)
+    const lift = p.oy * scale + p.vy * a * scale * (0.75 + 0.5 * k) + 0.30 * k * k * scale;
+    p.s.position.set(nx * fwd + (-nz) * side + p.ox * scale + drift, lift, nz * fwd + nx * side + p.oz * scale * (1 + k));
+    const sz = (p.size + a * p.grow) * scale * (0.62 + 0.55 * e);
+    p.s.scale.set(sz * 1.14, sz * (0.90 + 0.10 * Math.sin(p.delay * 31 + a)), 1);
+    p.s.material.rotation = (p.ox * 2.0) + a * 0.12 * (p.dark ? -1 : 1);
+    if (tint) p.mat.color.copy(p.col).multiply(tint); else p.mat.color.copy(p.col);
+    p.mat.opacity = Math.sin(Math.min(1, a / 0.16) * Math.PI * 0.5) * Math.pow(Math.max(0, 1 - k), p.dark ? 1.45 : 1.75) * (p.dark ? 0.70 : 0.86);
   }
 }
 
@@ -90,15 +211,15 @@ export function makeHarbor() {
   lod[4].group.scale.setScalar(0.86); lod[5].group.scale.setScalar(0.78); lod[6].group.scale.setScalar(0.88);
   const fleet = {
     hero: { ship: hero, base: [0, 0, 0], ph: 0.0, glow: 1 },
-    trader: { ship: trader, base: [18.5, 0, -2.5], rot: 1.02, ph: 1.1 },
-    smack: { ship: smack, base: [-15.5, 0, 20.5], rot: -0.72, ph: 2.4 },
-    lod1: { ship: lod[0], base: [-29, 0, -7], rot: 0.55, ph: 0.7 },
-    lod2: { ship: lod[1], base: [37, 0, -21], rot: 2.15, ph: 1.9 },
-    lod3: { ship: lod[2], base: [3.5, 0, 51], rot: 0.12, ph: 3.0 },
-    lod4: { ship: lod[3], base: [-48, 0, 35], rot: 1.32, ph: 0.3 },
-    lod5: { ship: lod[4], base: [47, 0, 27], rot: -0.72, ph: 2.2 },
-    lod6: { ship: lod[5], base: [-6, 0, -66], rot: 2.72, ph: 1.4 },
-    lod7: { ship: lod[6], base: [-62, 0, -30], rot: 0.25, ph: 2.8 },
+    trader: { ship: trader, base: [23, 0, -6], rot: -1.15, ph: 1.1 },
+    smack: { ship: smack, base: [-27, 0, 21], rot: 1.05, ph: 2.4 },
+    lod1: { ship: lod[0], base: [-50, 0, -12], rot: 0.55, ph: 0.7 },
+    lod2: { ship: lod[1], base: [54, 0, -32], rot: -2.0, ph: 1.9 },
+    lod3: { ship: lod[2], base: [12, 0, 58], rot: 0.0, ph: 3.0 },
+    lod4: { ship: lod[3], base: [-78, 0, 44], rot: -1.3, ph: 0.3 },
+    lod5: { ship: lod[4], base: [82, 0, 38], rot: 1.2, ph: 2.2 },
+    lod6: { ship: lod[5], base: [-18, 0, -90], rot: 3.0, ph: 1.4 },
+    lod7: { ship: lod[6], base: [-82, 0, -50], rot: -0.5, ph: 2.8 },
   };
   const names = Object.keys(fleet);
   for (const n of names) {
@@ -108,8 +229,14 @@ export function makeHarbor() {
   }
 
   // ---------- bursts ----------
-  const bursts = [makeBurst(), makeBurst(), makeBurst()];
+  const bursts = [makeBurst('cannon'), makeBurst('cannon'), makeBurst('cannon')];
+  const splashBursts = [makeBurst('splash'), makeBurst('splash')];
+  const FX_TINT = {
+    morning: new THREE.Color('#fff2e2'), noon: new THREE.Color('#ffffff'),
+    golden: new THREE.Color('#ffdcb8'), sunset: new THREE.Color('#ffb088'),
+  };
   for (const b of bursts) root.add(b.group);
+  for (const b of splashBursts) root.add(b.group);
   const tmpV = new THREE.Vector3(), tmpN = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
 
   function resolveOrigin(w, fx, outP, outN) {
@@ -177,13 +304,16 @@ export function makeHarbor() {
     // bursts
     const fxs = shot.fx || [];
     root.updateMatrixWorld(true);
-    for (let i = 0; i < bursts.length; i++) {
+    for (let i = 0; i < bursts.length + splashBursts.length; i++) {
+      const isSplash = i >= bursts.length;
+      const b = isSplash ? splashBursts[i - bursts.length] : bursts[i];
       const fx = fxs[i];
-      if (!fx) { bursts[i].group.visible = false; continue; }
+      if (!fx) { b.group.visible = false; continue; }
       const age = sec - fx.t;
-      if (age < 0 || age > (fx.life || 3.2)) { bursts[i].group.visible = false; continue; }
+      if (age < 0 || age > (fx.life || (isSplash ? 2.4 : 3.2))) { b.group.visible = false; continue; }
       resolveOrigin(fx.where, fx, tmpV, tmpN);
-      poseBurst(bursts[i], tmpV.x, tmpV.y, tmpV.z, tmpN.x, tmpN.z, age, fx.scale || 1.0, fx.life || 3.2);
+      if (isSplash) { tmpV.y = WATER_Y + 0.08; poseBurst(b, tmpV.x, tmpV.y, tmpV.z, tmpN.x, tmpN.z, age, fx.scale || 1.0, fx.life || 2.4); }
+      else poseBurst(b, tmpV.x, tmpV.y, tmpV.z, tmpN.x, tmpN.z, age, fx.scale || 1.0, fx.life || 3.2, FX_TINT[shot.light] || null);
     }
   }
 

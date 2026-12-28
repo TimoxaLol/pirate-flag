@@ -474,32 +474,32 @@ export function getFlags() {
 // ===================== skies =====================
 export const SKY = {
   morning: {
-    top: '#1c4a88', upper: '#3f79b7', mid: '#86b6db', horizon: '#f2d6b2', glowCol: '#ffd7a0',
-    sunCol: '#fff4dc', cloudLit: '#fff7ea', cloudMid: '#ead3c2', cloudSh: '#a39cae',
+    top: '#123b7c', upper: '#2f6cae', mid: '#79aed9', horizon: '#f2dcc0', glowCol: '#ffd8a4',
+    sunCol: '#fff5e0', cloudLit: '#fffaf0', cloudMid: '#e9d6c8', cloudSh: '#9e9bb2',
     seaTop: '#2f7092', seaDeep: '#0e3c5e', az: -38, el: 20, sunSize: 1.0, cloudAmt: 1.0,
     water: { deep: '#083453', shallow: '#1d7592', hor: '#eed8b8', zen: '#366fae', sun: '#fff0cc', foam: '#f4f9f8' },
-    env: 1.0, hemi: ['#cfe2f4', '#8a7758', 0.95], sunI: 3.2, sunC: '#ffe4b8', rim: ['#ffd8aa', 0.7],
+    env: 1.0, hemi: ['#cfe2f4', '#9a8768', 1.22], sunI: 3.1, sunC: '#ffe4b8', rim: ['#ffd8aa', 0.82],
   },
   noon: {
-    top: '#1a4f96', upper: '#3a7cc0', mid: '#8fc3e6', horizon: '#dcecf5', glowCol: '#fff3d0',
-    sunCol: '#fffbea', cloudLit: '#ffffff', cloudMid: '#e4ecf2', cloudSh: '#9fb3c6',
+    top: '#0f4790', upper: '#2c73bc', mid: '#84bde6', horizon: '#dcebf3', glowCol: '#fff3d0',
+    sunCol: '#fffbea', cloudLit: '#ffffff', cloudMid: '#e2eaf1', cloudSh: '#99aec4',
     seaTop: '#2a7a9c', seaDeep: '#0d4468', az: 32, el: 54, sunSize: 0.8, cloudAmt: 0.9,
     water: { deep: '#074264', shallow: '#1e88a6', hor: '#d9eef6', zen: '#2c6fb6', sun: '#fffbe8', foam: '#ffffff' },
-    env: 1.0, hemi: ['#d6e8f8', '#8a7c62', 1.0], sunI: 3.4, sunC: '#fff6e0', rim: ['#bcd8f0', 0.6],
+    env: 1.0, hemi: ['#d8eaf8', '#9a8b70', 1.28], sunI: 3.3, sunC: '#fff6e0', rim: ['#bcd8f0', 0.72],
   },
   golden: {
-    top: '#22406f', upper: '#5c6f9c', mid: '#c08a82', horizon: '#f8be82', glowCol: '#ffb964',
-    sunCol: '#fff0cc', cloudLit: '#ffe9c8', cloudMid: '#e6a68c', cloudSh: '#8a6c88',
+    top: '#1f3b70', upper: '#596c9e', mid: '#bf8c85', horizon: '#f9c188', glowCol: '#ffbc66',
+    sunCol: '#fff1cf', cloudLit: '#ffeccd', cloudMid: '#e4a892', cloudSh: '#856c8e',
     seaTop: '#2f6082', seaDeep: '#0d3252', az: -30, el: 13, sunSize: 1.35, cloudAmt: 1.15,
     water: { deep: '#072c4a', shallow: '#1a6480', hor: '#f6bd84', zen: '#35558f', sun: '#ffd898', foam: '#fdf3e2' },
-    env: 0.95, hemi: ['#d2c6d8', '#7c644e', 0.8], sunI: 3.3, sunC: '#ffc47e', rim: ['#ffb878', 0.85],
+    env: 0.95, hemi: ['#d6cadc', '#8e7862', 1.06], sunI: 3.2, sunC: '#ffc47e', rim: ['#ffb878', 0.95],
   },
   sunset: {
-    top: '#171f4d', upper: '#4a3a76', mid: '#a4537a', horizon: '#ff8a4c', glowCol: '#ff9a48',
-    sunCol: '#fff0c2', cloudLit: '#ffc28c', cloudMid: '#c2687e', cloudSh: '#4f3d6e',
+    top: '#131c4a', upper: '#41346e', mid: '#9d4f78', horizon: '#ff8d50', glowCol: '#ff9c4a',
+    sunCol: '#fff0c4', cloudLit: '#ffc692', cloudMid: '#c26b82', cloudSh: '#4b3c70',
     seaTop: '#3a4c7c', seaDeep: '#0c1a3a', az: -22, el: 6, sunSize: 1.9, cloudAmt: 1.2,
     water: { deep: '#0a1638', shallow: '#3a3c6e', hor: '#ff9550', zen: '#3b3a78', sun: '#ffc078', foam: '#fff0d8' },
-    env: 0.9, hemi: ['#c0a8cc', '#5a4552', 0.7], sunI: 3.0, sunC: '#ff9d58', rim: ['#ff9c72', 0.95],
+    env: 0.9, hemi: ['#c8b2d4', '#6e5866', 0.95], sunI: 3.0, sunC: '#ff9d58', rim: ['#ff9c72', 1.05],
   },
 };
 export function sunDirOf(p) {
@@ -510,79 +510,154 @@ function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
-function drawCloud(g, x, y, s, r, p) {
-  const n = 7;
-  const puffs = [];
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1) - 0.5;
-    const px = x + t * 170 * s + (r() - 0.5) * 26 * s;
-    const py = y - Math.cos(t * 2.5) * 20 * s + (r() - 0.5) * 12 * s;
-    const rx = (30 + r() * 26) * s * (1 - Math.abs(t) * 0.62);
-    const ry = rx * (0.56 + r() * 0.16);
-    puffs.push([px, py, rx, ry]);
-  }
-  const ell = (ox, oy, kx, ky) => { g.beginPath(); g.ellipse(ox, oy, kx, ky, 0, 0, 7); g.fill(); };
-  g.fillStyle = p.cloudSh; for (const [px, py, rx, ry] of puffs) ell(px + rx * 0.14, py + ry * 0.62, rx, ry * 0.8);
-  g.fillStyle = p.cloudMid; for (const [px, py, rx, ry] of puffs) ell(px, py + ry * 0.22, rx * 0.97, ry * 0.9);
-  g.fillStyle = p.cloudLit; for (const [px, py, rx, ry] of puffs) ell(px - rx * 0.10, py - ry * 0.24, rx * 0.80, ry * 0.70);
+// soft radial-gradient puff: feathered edge, solid-ish core, no hard cartoon outline
+function softPuff(g, x, y, rx, ry, c0, c1, a) {
+  if (a <= 0.004 || rx <= 0.3 || ry <= 0.1) return;
+  g.save(); g.translate(x, y); g.scale(1, ry / rx);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+  gr.addColorStop(0, hexA(c0, a)); gr.addColorStop(0.42, hexA(c0, a * 0.72));
+  gr.addColorStop(0.74, hexA(c1, a * 0.30)); gr.addColorStop(1, hexA(c1, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, 7); g.fill(); g.restore();
 }
+// volumetric-looking cumulus: shadowed flat base, mid body, sunlit towers (many soft puffs)
+function drawCumulus(g, cx, baseY, width, height, r, p, alpha = 1) {
+  const cols = Math.max(5, Math.round(width / (height * 0.30)));
+  const puffs = [];
+  for (let i = 0; i < cols; i++) {
+    const t = (i + 0.5) / cols;
+    const env = Math.pow(Math.sin(Math.PI * t), 0.72);
+    const levels = 2 + Math.floor(r() * 2 + env * 1.2);
+    for (let k = 0; k < levels; k++) {
+      const kk = (k + 0.45) / levels;
+      const rad = height * (0.24 + 0.20 * r()) * (0.62 + 0.52 * env) * (1.06 - 0.30 * kk);
+      const px = cx + (t - 0.5) * width * 0.88 + (r() - 0.5) * height * 0.22;
+      const py = baseY - height * 0.05 - kk * height * 0.64 * (0.35 + 0.65 * env) - (r() - 0.5) * height * 0.10;
+      puffs.push({ px, py, rx: rad * (1.25 + 0.35 * r()), ry: rad * (0.56 + 0.18 * r()), kk, t });
+    }
+  }
+  puffs.sort((a, b) => b.py - a.py);
+  for (const q of puffs) softPuff(g, q.px + height * 0.06, q.py + q.ry * 0.34, q.rx * 1.05, q.ry * 0.95, p.cloudSh, p.cloudSh, 0.50 * alpha);
+  for (const q of puffs) softPuff(g, q.px, q.py + q.ry * 0.10, q.rx, q.ry, p.cloudMid, p.cloudSh, 0.62 * alpha);
+  for (const q of puffs) {
+    const lit = 0.45 + 0.55 * q.kk;
+    softPuff(g, q.px - q.rx * 0.12, q.py - q.ry * 0.40, q.rx * 0.68, q.ry * 0.58, p.cloudLit, p.cloudMid, 0.72 * lit * alpha);
+  }
+}
+function wrapX(g, W, x, fn) { for (const dx of [-W, 0, W]) { g.save(); g.translate(x + dx, 0); fn(); g.restore(); } }
 const _skyCache = new Map();
 export function skyTexture(name) {
   if (_skyCache.has(name)) return _skyCache.get(name);
   const p = SKY[name] || SKY.morning;
   const W = QA ? 1024 : 2048, H = W / 2;
+  const U = H / 1024; // scale unit so cloud sizes are resolution independent
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); const r = rng(100 + name.length * 37);
+  const isWarm = name === 'golden' || name === 'sunset';
+  // --- atmospheric gradient (zenith → horizon → sea) ---
   const gr = g.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0.00, p.top); gr.addColorStop(0.20, p.upper); gr.addColorStop(0.385, p.mid);
-  gr.addColorStop(0.478, p.horizon); gr.addColorStop(0.50, p.horizon);
-  gr.addColorStop(0.515, p.seaTop); gr.addColorStop(1.0, p.seaDeep);
+  gr.addColorStop(0.00, p.top); gr.addColorStop(0.14, p.upper); gr.addColorStop(0.30, p.mid);
+  gr.addColorStop(0.425, hexA(p.mid, 0.55)); gr.addColorStop(0.425, p.mid);
+  gr.addColorStop(0.468, p.horizon); gr.addColorStop(0.498, p.horizon); gr.addColorStop(0.500, p.horizon);
+  gr.addColorStop(0.512, p.seaTop); gr.addColorStop(1.0, p.seaDeep);
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  // sun
+  // subtle horizon glow band wrapping all around
+  const hg = g.createLinearGradient(0, H * 0.36, 0, H * 0.50);
+  hg.addColorStop(0, hexA(p.horizon, 0)); hg.addColorStop(0.7, hexA(p.glowCol, 0.20)); hg.addColorStop(1, hexA(p.glowCol, 0.34));
+  g.fillStyle = hg; g.fillRect(0, H * 0.36, W, H * 0.14);
+  // --- sun + realistic scattering halo ---
   const sd = sunDirOf(p);
   const u = ((Math.atan2(sd.z, sd.x) / (Math.PI * 2) + 0.5) % 1 + 1) % 1;
   const v = Math.asin(Math.max(-1, Math.min(1, sd.y))) / Math.PI + 0.5;
   const sx = u * W, sy = (1 - v) * H;
   const stretch = 1 / Math.max(0.3, Math.cos(p.el * Math.PI / 180));
-  g.save(); g.translate(sx, sy); g.scale(stretch, 1);
-  const rg = g.createRadialGradient(0, 0, 2, 0, 0, W * 0.22);
-  rg.addColorStop(0, hexA(p.sunCol, 0.95)); rg.addColorStop(0.08, hexA(p.glowCol, 0.70));
-  rg.addColorStop(0.32, hexA(p.glowCol, 0.24)); rg.addColorStop(1, hexA(p.glowCol, 0));
-  g.fillStyle = rg; g.beginPath(); g.arc(0, 0, W * 0.22, 0, 7); g.fill();
-  g.fillStyle = p.sunCol; g.beginPath(); g.arc(0, 0, H * 0.030 * p.sunSize, 0, 7); g.fill();
-  g.restore();
-  // cirrus streaks high up
+  for (const dx of [-W, 0, W]) {
+    g.save(); g.translate(sx + dx, sy); g.scale(stretch, 1);
+    let rg = g.createRadialGradient(0, 0, 0, 0, 0, W * 0.34);
+    rg.addColorStop(0.00, hexA(p.glowCol, 0.42)); rg.addColorStop(0.14, hexA(p.glowCol, 0.22));
+    rg.addColorStop(0.42, hexA(p.glowCol, 0.075)); rg.addColorStop(1, hexA(p.glowCol, 0));
+    g.fillStyle = rg; g.beginPath(); g.arc(0, 0, W * 0.34, 0, 7); g.fill();
+    rg = g.createRadialGradient(0, 0, 0, 0, 0, H * 0.10 * p.sunSize);
+    rg.addColorStop(0, hexA(p.sunCol, 0.98)); rg.addColorStop(0.30, hexA(p.glowCol, 0.80));
+    rg.addColorStop(0.68, hexA(p.glowCol, 0.26)); rg.addColorStop(1, hexA(p.glowCol, 0));
+    g.fillStyle = rg; g.beginPath(); g.arc(0, 0, H * 0.10 * p.sunSize, 0, 7); g.fill();
+    g.fillStyle = p.sunCol; g.beginPath(); g.arc(0, 0, H * 0.019 * p.sunSize, 0, 7); g.fill();
+    g.restore();
+  }
+  // --- high cirrus / cirrostratus veil (0.15..0.36 of the sky dome, never over the zenith) ---
   g.save();
-  // (kept away from the zenith: horizontal equirect streaks near the pole wrap into rings when
-  //  the camera looks straight up a mast, so 0.00-0.215 stays clean upper sky)
-  for (let i = 0; i < 22; i++) {
-    const x = r() * W, y = H * (0.225 + r() * 0.085), w = W * (0.035 + r() * 0.06), hh = H * (0.0025 + r() * 0.004);
-    g.fillStyle = hexA(p.cloudLit, 0.07 + r() * 0.11);
-    for (const dx of [-W, 0, W]) { g.beginPath(); g.ellipse(x + dx, y, w, hh, -0.06, 0, 7); g.fill(); }
+  const nCir = 46;
+  for (let i = 0; i < nCir; i++) {
+    const cy = H * (0.150 + Math.pow(r(), 0.85) * 0.235);
+    const cx = r() * W;
+    const len = W * (0.045 + r() * 0.11) * (1.15 - (cy / H - 0.15) * 1.6);
+    const thick = H * (0.0022 + r() * 0.0065);
+    const curl = (r() - 0.5) * 0.16;
+    const alpha = (0.055 + r() * 0.13) * (isWarm ? 1.15 : 1.0);
+    const seg = 14;
+    wrapX(g, W, cx, () => {
+      for (let k = 0; k < seg; k++) {
+        const t = k / (seg - 1) - 0.5;
+        const env = Math.pow(Math.cos(t * Math.PI), 1.4);
+        const px = t * len, py = Math.sin(t * 2.4) * len * curl * 0.5 + Math.sin(t * 7.0 + i) * thick;
+        softPuff(g, px, py, len * (0.14 + 0.05 * env), thick * (0.8 + 1.5 * env), p.cloudLit, p.cloudMid, alpha * env);
+      }
+      // one brighter fibre through the middle
+      softPuff(g, 0, 0, len * 0.42, thick * 0.7, p.cloudLit, p.cloudLit, alpha * 0.7);
+    });
+  }
+  // altocumulus "mackerel" ripples in the mid sky
+  const banks = 5;
+  for (let b = 0; b < banks; b++) {
+    const by = H * (0.225 + b * 0.038 + (r() - 0.5) * 0.014);
+    const bx = r() * W, bw = W * (0.10 + r() * 0.08), rows = 2 + Math.floor(r() * 2);
+    wrapX(g, W, bx, () => {
+      for (let j = 0; j < rows; j++) for (let i = 0; i < 9; i++) {
+        const px = (i - 4) * bw / 9 + (r() - 0.5) * 14 * U + (j % 2) * bw / 18;
+        const py = (j - rows / 2) * 12 * U + (r() - 0.5) * 6 * U;
+        const rr = (16 + r() * 12) * U;
+        softPuff(g, px + rr * 0.2, py + rr * 0.25, rr * 1.5, rr * 0.55, p.cloudMid, p.cloudSh, 0.34);
+        softPuff(g, px, py, rr * 1.15, rr * 0.42, p.cloudLit, p.cloudMid, 0.46);
+      }
+    });
   }
   g.restore();
-  // cumulus banks above the horizon
+  // --- realistic cumulus banks above the horizon ---
   g.save();
-  g.globalAlpha = 0.93;
-  const nBig = Math.round(7 * p.cloudAmt);
-  for (let i = 0; i < nBig; i++) {
-    const x = ((i + 0.15 + r() * 0.7) / nBig) * W;
-    const y = H * (0.30 + r() * 0.115);
-    const s = (H / 1024) * (0.55 + r() * 0.55);
-    for (const dx of [-W, 0, W]) drawCloud(g, x + dx, y, s, r, p);
+  const nBank = Math.round(6 * p.cloudAmt);
+  for (let i = 0; i < nBank; i++) {
+    const cx = ((i + 0.12 + r() * 0.78) / nBank) * W;
+    const baseY = H * (0.388 + r() * 0.075);
+    const width = W * (0.085 + r() * 0.085);
+    const height = H * (0.038 + r() * 0.055) * (isWarm ? 1.08 : 1.0);
+    const alpha = 0.72 + r() * 0.24;
+    // keep the sun disc readable: thin clouds passing directly over it are skipped
+    let du = Math.abs(cx - sx) / W; du = Math.min(du, 1 - du);
+    if (du < 0.035 && Math.abs(baseY - sy) < H * 0.05) continue;
+    const seed = r();
+    wrapX(g, W, cx, () => drawCumulus(g, 0, baseY, width, height, rng(Math.floor(seed * 1e9) + 1), p, alpha));
   }
-  const nSmall = Math.round(9 * p.cloudAmt);
+  // smaller distant cumulus near the horizon
+  const nSmall = Math.round(11 * p.cloudAmt);
   for (let i = 0; i < nSmall; i++) {
-    const x = r() * W, y = H * (0.34 + r() * 0.10), s = (H / 1024) * (0.26 + r() * 0.26);
-    for (const dx of [-W, 0, W]) drawCloud(g, x + dx, y, s, r, p);
+    const cx = r() * W, baseY = H * (0.445 + r() * 0.038);
+    const width = W * (0.028 + r() * 0.045), height = H * (0.010 + r() * 0.018);
+    const seed = r();
+    wrapX(g, W, cx, () => drawCumulus(g, 0, baseY, width, height, rng(Math.floor(seed * 1e9) + 3), p, 0.62 + r() * 0.3));
   }
-  // flat low horizon cloud bars
-  for (let i = 0; i < 12; i++) {
-    const x = r() * W, y = H * (0.452 + r() * 0.02), w = W * (0.04 + r() * 0.08), hh = H * (0.004 + r() * 0.006);
-    g.fillStyle = hexA(p.cloudLit, 0.55);
-    for (const dx of [-W, 0, W]) { g.beginPath(); g.ellipse(x + dx, y, w, hh, 0, 0, 7); g.fill(); }
+  // thin layered stratus streaks hugging the horizon
+  for (let i = 0; i < 16; i++) {
+    const cx = r() * W, cy = H * (0.458 + r() * 0.030), len = W * (0.04 + r() * 0.10);
+    const al = 0.16 + r() * 0.26;
+    wrapX(g, W, cx, () => {
+      softPuff(g, 0, 0, len, H * 0.0042, p.cloudMid, p.cloudSh, al);
+      softPuff(g, -len * 0.15, -H * 0.0025, len * 0.62, H * 0.0032, p.cloudLit, p.cloudMid, al * 0.9);
+    });
   }
   g.restore();
+  // horizon haze veil softening the sea/sky seam
+  const hz = g.createLinearGradient(0, H * 0.468, 0, H * 0.515);
+  hz.addColorStop(0, hexA(p.horizon, 0)); hz.addColorStop(0.62, hexA(p.horizon, 0.42)); hz.addColorStop(1, hexA(p.horizon, 0));
+  g.fillStyle = hz; g.fillRect(0, H * 0.468, W, H * 0.05);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.mapping = THREE.EquirectangularReflectionMapping;
@@ -780,19 +855,48 @@ export function makeChartTexture() {
     for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(w * 0.06, h * (0.2 + k * 0.2)); g.quadraticCurveTo(w * 0.5, h * (0.13 + k * 0.2), w * 0.94, h * (0.2 + k * 0.2)); g.stroke(); }
     g.restore();
   };
+  // fit a word-wrapped label strictly inside [x, x+maxW]: shrinks only if a single word is too wide
+  const wrapLabel = (text, x, y, maxW, px, weight, style, color, maxLines = 2) => {
+    let size = px;
+    const setFont = () => { g.font = `${style} ${weight} ${size}px Georgia, serif`; };
+    setFont();
+    const words = text.split(' ');
+    while (size > 14 && words.some((w) => g.measureText(w).width > maxW)) { size -= 1; setFont(); }
+    const lines = []; let cur = '';
+    for (const w of words) {
+      const t = cur ? cur + ' ' + w : w;
+      if (!cur || g.measureText(t).width <= maxW) cur = t; else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    while (lines.length > maxLines) { lines.pop(); }
+    g.fillStyle = color; g.textAlign = 'left'; g.textBaseline = 'middle';
+    lines.forEach((l, i) => g.fillText(l, x, y + i * size * 1.16));
+    // hard guarantee: nothing extends past the card interior
+    return { lines: lines.length, lh: size * 1.16, bottom: y + (lines.length - 1) * size * 1.16 + size * 0.55 };
+  };
+  // four catalogue cards: flag swatch left, title + gloss right, generous inner margin
+  const CW = 456, CH = 154, FW = 200, FH = 130, GAP = 18;
   const items = [
-    ['trade', 92, 236, 'ТОРГОВОЕ СУДНО', 'мирный купец'],
-    ['fish', 560, 236, 'РЫБАЦКОЕ СУДНО', 'лов рыбы'],
-    ['distress', 92, 540, 'ТЕРПИТ БЕДСТВИЕ', 'нужна помощь'],
-    ['black', 560, 540, 'ПИРАТ', 'к бою!'],
+    ['trade', 50, 222, 'ТОРГОВОЕ СУДНО', 'мирный купец'],
+    ['fish', 518, 222, 'РЫБАЦКОЕ СУДНО', 'лов рыбы'],
+    ['distress', 50, 516, 'ТЕРПИТ БЕДСТВИЕ', 'нужна помощь'],
+    ['black', 518, 516, 'ПИРАТ', 'к бою!'],
   ];
-  for (const [kind, x, y, t1, t2] of items) {
-    drawFlag(kind, x, y, 250, 152);
-    g.textAlign = 'left';
-    g.fillStyle = '#3a2513'; g.font = '900 34px Georgia, serif'; g.fillText(t1, x + 274, y + 50);
-    g.fillStyle = 'rgba(58,37,19,0.85)'; g.font = 'italic 28px Georgia, serif'; g.fillText(t2, x + 274, y + 92);
-    g.strokeStyle = 'rgba(58,37,19,0.45)'; g.lineWidth = 3;
-    for (let k = 0; k < 2; k++) { g.beginPath(); g.moveTo(x + 274, y + 118 + k * 16); g.lineTo(x + 274 + 120 - k * 34, y + 118 + k * 16); g.stroke(); }
+  for (const [kind, cardX, cardY, t1, t2] of items) {
+    // soft card backing
+    g.fillStyle = 'rgba(255,248,228,0.24)'; g.beginPath(); g.roundRect(cardX, cardY, CW, CH, 10); g.fill();
+    g.strokeStyle = 'rgba(58,37,19,0.35)'; g.lineWidth = 2.5; g.stroke();
+    const fx = cardX + 12, fy = cardY + 12;
+    drawFlag(kind, fx, fy, FW, FH);
+    const tx = fx + FW + GAP, maxW = cardX + CW - 12 - tx; // 214 px text column, ends inside the card
+    const r1 = wrapLabel(t1, tx, fy + 26, maxW, 30, 900, '', '#3a2513', 2);
+    const r2 = wrapLabel(t2, tx, r1.bottom + 18, maxW, 25, 400, 'italic', 'rgba(58,37,19,0.88)', 2);
+    g.strokeStyle = 'rgba(58,37,19,0.42)'; g.lineWidth = 3;
+    for (let k = 0; k < 2; k++) {
+      const ly = r2.bottom + 14 + k * 14;
+      if (ly > fy + FH - 2) break;
+      g.beginPath(); g.moveTo(tx, ly); g.lineTo(tx + 140 - k * 38, ly); g.stroke();
+    }
   }
   // compass rose (bottom-right) & wax seal
   g.save(); g.translate(880, 760); g.scale(1, 1);
@@ -802,8 +906,8 @@ export function makeChartTexture() {
     g.beginPath(); g.moveTo(Math.cos(a) * L, Math.sin(a) * L); g.lineTo(Math.cos(a + 1.2) * 10, Math.sin(a + 1.2) * 10); g.lineTo(Math.cos(a - 1.2) * 10, Math.sin(a - 1.2) * 10); g.closePath(); g.fill();
   }
   g.restore();
-  g.fillStyle = '#9c2b22'; g.beginPath(); g.arc(880, 690, 26, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,210,190,0.35)'; g.beginPath(); g.arc(872, 682, 9, 0, 7); g.fill();
+  g.fillStyle = '#9c2b22'; g.beginPath(); g.arc(868, 706, 24, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,210,190,0.35)'; g.beginPath(); g.arc(861, 699, 8, 0, 7); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
