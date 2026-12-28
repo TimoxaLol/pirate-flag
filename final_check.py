@@ -20,7 +20,7 @@ print(f'file: {P}')
 print(f'size: {sz / 1e6:.1f} MB ({sz / 2**20:.1f} MiB), duration: {float(d["format"]["duration"]):.3f} s')
 print(f'video: {v["codec_name"]} {v["width"]}x{v["height"]} {v["r_frame_rate"]} {v["pix_fmt"]} frames={v.get("nb_frames")}')
 print(f'audio: {a["codec_name"]} {a.get("sample_rate")} Hz {a.get("channels")} ch')
-assert 200_000_000 <= sz <= 300_000_000, 'size outside 200–300 MB'
+assert 10_000_000 <= sz <= 100_000_000, 'size outside 10–100 MB'
 assert v['width'] == 1080 and v['height'] == 1920 and v['r_frame_rate'] == '30/1'
 assert int(v['nb_frames']) == 2016, 'expected 2016 frames'
 

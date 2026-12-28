@@ -97,7 +97,7 @@ jobs:
           merge-multiple: true
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - name: Verify chunks and assemble final MP4 (200–300 MB)
+      - name: Verify chunks and assemble final MP4 (10–100 MB, max quality)
         run: python3 assemble.py
       - name: Final QA
         run: python3 final_check.py pirate_flag_final.mp4

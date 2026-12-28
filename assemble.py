@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the 20 rendered chunks, mux boosted voice + SFX (no music), 200–300 MB."""
+"""Assemble the 20 rendered chunks, mux boosted voice + SFX (no music), 10–100 MB at max quality."""
 import json
 import os
 import subprocess
@@ -8,8 +8,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 CH = os.path.join(HERE, 'chunks')
 TOTAL = 2016
-LOW, HIGH = 200_000_000, 300_000_000
-TARGET_BITRATE = '28000k'
+LOW, HIGH = 10_000_000, 100_000_000
+TARGET_BYTES = 97_000_000  # aim just under the 100 MB ceiling, max quality
 
 
 def probe(path):
@@ -56,10 +56,17 @@ def main():
                         '-movflags', '+faststart', final], check=True)
     else:
         log = os.path.join('/tmp', 'pirate_flag_2pass')
+        _, dur = probe(silent)
+        audio_bytes = os.path.getsize(mix)
+        # Highest-quality 2-pass encode that still fits under 100 MB.
+        video_bits = max(800_000, (TARGET_BYTES - audio_bytes - 1_000_000) * 8 * 0.98)
+        vk = int(video_bits / dur / 1000)
+        print(f'2-pass target video bitrate: {vk} kbps (duration {dur:.2f}s)', flush=True)
         common = ['-i', silent, '-i', mix, '-map', '0:v:0', '-map', '1:a:0',
-                  '-c:v', 'libx264', '-b:v', TARGET_BITRATE, '-minrate', '24000k',
-                  '-maxrate', '31000k', '-bufsize', '56000k', '-preset', 'medium',
-                  '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-passlogfile', log]
+                  '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high',
+                  '-b:v', f'{vk}k', '-maxrate', f'{int(vk * 1.08)}k',
+                  '-bufsize', f'{vk * 2}k', '-pix_fmt', 'yuv420p', '-c:a', 'copy',
+                  '-passlogfile', log]
         subprocess.run(['ffmpeg', '-y', '-v', 'error', *common, '-pass', '1', '-f', 'null', '/dev/null'], check=True)
         subprocess.run(['ffmpeg', '-y', '-v', 'error', *common, '-pass', '2',
                         '-movflags', '+faststart', final], check=True)
@@ -68,7 +75,7 @@ def main():
     mb = os.path.getsize(final) / 1e6
     print('FINAL:', final, st['nb_frames'], 'frames,', round(dur, 2), 's,', round(mb, 1), 'MB', flush=True)
     assert int(st['nb_frames']) == TOTAL, 'final frame count mismatch'
-    assert LOW <= os.path.getsize(final) <= HIGH, f'final size {mb:.1f} MB outside 200–300 MB'
+    assert LOW <= os.path.getsize(final) <= HIGH, f'final size {mb:.1f} MB outside 10–100 MB'
     os.makedirs(os.path.join(HERE, 'checks'), exist_ok=True)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', final,
                     '-vf', 'fps=0.5,scale=270:480,tile=10x4:padding=4:margin=6:color=white',
