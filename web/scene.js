@@ -481,8 +481,8 @@ const SHOTS = [
     tradeVis: false, blackVis: true, blackY: 6.96, fallenVis: true,
     cast: [] },
   // 19: 63.03–67.20 — «а над мачтой уже развевался чёрный» final hero low-to-high reveal
-  { s: 1891, e: TOTAL, set: 'mastClose', light: 'dusk', fov: 74,
-    cam: [-2.30, 1.35, 4.45], look: [0.45, 4.20, 0.05], bounds: [-4.5, 1.0, 0.95, 3.0, 2.5, 6.5],
+  { s: 1891, e: TOTAL, set: 'mastClose', light: 'dusk', fov: 80,
+    cam: [-2.30, 1.40, 4.45], look: [0.45, 2.60, 0.05], bounds: [-4.5, 1.0, 0.95, 3.0, 2.5, 6.5],
     tradeVis: false, blackVis: true, blackY: 6.96, fallenVis: true,
     cast: [A('pirateCapt', [-0.85, 0, 0.85], { arc: 'proud', expr: 'proud', prop: 'spyglass', propSide: 'L' }),
            A('pirateA', [0.85, 0, 0.85], { arc: 'laugh', expr: 'laugh' })] },
