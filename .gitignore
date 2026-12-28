@@ -1,0 +1,12 @@
+node_modules/
+mix_raw.wav
+voice*.wav
+sfx/
+whisper_out.json
+whisper_out.wts
+preview/
+chunks/
+checks/
+c*.mp4
+*.mp4
+__pycache__/

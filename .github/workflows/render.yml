@@ -1,0 +1,111 @@
+name: Пираты и флаги — full 3D render (20 machines)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'qa = 24 sample frames, render = 20 chunks + assemble, all = both'
+        required: true
+        default: 'all'
+        type: choice
+        options: [qa, render, all]
+
+jobs:
+  qa:
+    if: inputs.mode == 'qa' || inputs.mode == 'all'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install ffmpeg and Playwright Chromium
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3-pil python3-scipy
+          npm ci
+          npx playwright-core install --with-deps chromium
+      - name: Render 24 QA frames across all 20 plans
+        run: |
+          mkdir -p preview
+          set +e
+          node preview.mjs > preview/audit.log 2>&1
+          rc=$?
+          cat preview/audit.log
+          exit $rc
+      - name: Full 2016-frame geometry, camera & script audit
+        run: node audit_full.mjs
+      - name: Constant caption font check
+        run: node capqa.mjs
+      - name: Luminance check
+        run: python3 qa_check.py
+      - name: Word-synced caption check
+        run: python3 caption_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pirate-qa-frames
+          path: |
+            preview/*.png
+            preview/audit.log
+          retention-days: 7
+
+  render:
+    if: inputs.mode == 'render' || inputs.mode == 'all'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: ['00', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium and render dependencies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm ci
+          npx playwright-core install --with-deps chromium
+          ffmpeg -version | head -2
+      - name: Render chunk ${{ matrix.chunk }}
+        run: |
+          I=$((10#${{ matrix.chunk }}))
+          START=$(( I * 2016 / 20 ))
+          END=$(( (I + 1) * 2016 / 20 ))
+          echo "Rendering frames $START .. $((END-1))"
+          node render.mjs "$START" "$END" "c${{ matrix.chunk }}.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c${{ matrix.chunk }}
+          path: c${{ matrix.chunk }}.mp4
+          retention-days: 5
+
+  assemble:
+    if: inputs.mode == 'render' || inputs.mode == 'all'
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: c*
+          path: chunks
+          merge-multiple: true
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Verify chunks and assemble final MP4 (200–300 MB)
+        run: python3 assemble.py
+      - name: Final QA
+        run: python3 final_check.py pirate_flag_final.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pirate-flag-final
+          path: |
+            pirate_flag_final.mp4
+            checks/contact_sheet.png
+            checks/final_contact_sheet.png
+          retention-days: 10
