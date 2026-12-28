@@ -478,6 +478,19 @@ export function drawCast(g, who, o = {}, f = 0) {
   g.rotate(lean * 0.7 + tilt + 0.06 * bonk + (o.headTilt || 0));
   drawHead(g, who, { ...o, blink }, f, hr * PP);
   g.restore();
+  // Painted-card light: violet shadow from lower-left, warm key from upper-right, dark contact at the feet.
+  g.save();
+  g.globalCompositeOperation = 'source-atop';
+  let shg = g.createLinearGradient(0, 1000, 620, 140);
+  shg.addColorStop(0, 'rgba(40,28,82,0.34)'); shg.addColorStop(0.45, 'rgba(40,28,82,0.10)'); shg.addColorStop(1, 'rgba(255,220,160,0)');
+  g.fillStyle = shg; g.fillRect(0, 0, 900, 1000);
+  let kg = g.createRadialGradient(640, 150, 20, 640, 150, 560);
+  kg.addColorStop(0, 'rgba(255,214,140,0.26)'); kg.addColorStop(0.55, 'rgba(255,206,140,0.07)'); kg.addColorStop(1, 'rgba(255,200,120,0)');
+  g.fillStyle = kg; g.fillRect(0, 0, 900, 1000);
+  let ocg = g.createLinearGradient(0, 1000, 0, 812);
+  ocg.addColorStop(0, 'rgba(18,12,34,0.34)'); ocg.addColorStop(1, 'rgba(18,12,34,0)');
+  g.fillStyle = ocg; g.fillRect(0, 0, 900, 1000);
+  g.restore();
   g.restore();
   // Exact hand centres in 900x1000 design px; scene.js solves 3D prop grips from these.
   return { R: [X(hB[0]), Y(hB[1])], L: [X(hF[0]), Y(hF[1])], head: [X(top[0]), Y(top[1])] };

@@ -602,6 +602,7 @@ function audit(shot, sec, f) {
   return issues;
 }
 
+let _vignette = null;
 let frameNo = 0;
 function drawFrame(f, skipRender = false) {
   frameNo = Math.max(0, Math.min(TOTAL - 1, Math.round(f)));
@@ -616,8 +617,21 @@ function drawFrame(f, skipRender = false) {
     renderer.setRenderTarget(null);
     renderer.clear(true, true, true);
     renderer.render(scene, camera);
-    outG.clearRect(0, 0, W, H);
+    // Ricks-Clips grade: high saturation, punchy contrast, warm highlights, soft violet vignette.
+    outG.save();
+    outG.filter = 'saturate(1.26) contrast(1.10) brightness(1.02)';
     outG.drawImage(glCanvas, 0, 0, W, H);
+    outG.restore();
+    if (!_vignette) {
+      const vc = document.createElement('canvas'); vc.width = W; vc.height = H;
+      const vg = vc.getContext('2d');
+      const gr = vg.createRadialGradient(W * 0.5, H * 0.46, H * 0.28, W * 0.5, H * 0.48, H * 0.72);
+      gr.addColorStop(0, 'rgba(12,10,26,0)'); gr.addColorStop(0.62, 'rgba(12,10,26,0)');
+      gr.addColorStop(1, 'rgba(12,10,30,0.36)');
+      vg.fillStyle = gr; vg.fillRect(0, 0, W, H);
+      _vignette = vc;
+    }
+    outG.drawImage(_vignette, 0, 0, W, H);
     drawCaption(frameNo);
   }
   return frameNo;

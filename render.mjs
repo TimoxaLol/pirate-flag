@@ -9,7 +9,7 @@ import path from 'node:path';
 const [START, END, OUT] = process.argv.slice(2).map((v, i) => i < 2 ? Number(v) : v);
 const MODE = process.argv[5] || 'bitrate';
 const ROOT = path.resolve('web');
-const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.ttf': 'font/ttf', '.png': 'image/png' };
+const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
   if (u === '/favicon.ico') { res.writeHead(204); res.end(); return; }

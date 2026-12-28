@@ -2,6 +2,7 @@
 // Raw albedo + explicit height -> Sobel normal + roughness. No blur/bloom/SSAO/DOF/haze/FXAA.
 import * as THREE from './lib/three.module.js';
 import { rng, cv, pair } from './pirate_base.js';
+import { imgMat } from './tex.js';
 
 const QA = typeof location !== 'undefined' && new URLSearchParams(location.search).has('qa');
 const PXS = QA ? 512 : 1024;
@@ -328,25 +329,27 @@ let _mats = null;
 export function getM() {
   if (_mats) return _mats;
   const M = {
-    deck:      pbr(planks('#7f6c52', { tone: [250, 236, 210], wear: 0.7 }), 101, 0.84, 0.55),
-    deckDark:  pbr(planks('#5d4d3a', { tone: [235, 216, 186], wear: 0.6 }), 102, 0.86, 0.55),
-    hullDark:  pbr(planks('#3a2c21', { tone: [210, 180, 140], wear: 0.55, dark: 'rgba(10,7,5,' }), 201, 0.86, 0.55),
-    hullBlack: pbr(planks('#262220', { tone: [180, 170, 160], wear: 0.45, dark: 'rgba(6,6,6,' }), 202, 0.80, 0.5),
-    hullOchre: pbr(planks('#bb8a3c', { tone: [255, 236, 190], wear: 0.95, chips: true, dark: 'rgba(60,38,16,' }), 203, 0.78, 0.55),
-    hullRed:   pbr(planks('#8c3a29', { tone: [255, 214, 186], wear: 0.85, chips: true, dark: 'rgba(42,14,8,' }), 204, 0.80, 0.55),
-    hullCream: pbr(planks('#d2bb8d', { tone: [255, 246, 224], wear: 0.6, chips: true, dark: 'rgba(86,62,34,' }), 205, 0.82, 0.5),
-    hullGreen: pbr(planks('#3d5a4c', { tone: [200, 226, 210], wear: 0.7, chips: true, dark: 'rgba(10,26,20,' }), 206, 0.80, 0.5),
-    insideRed: pbr(planks('#7c3a2a', { tone: [255, 212, 186], wear: 0.5, dark: 'rgba(36,12,8,' }), 207, 0.86, 0.5),
-    insideCream: pbr(planks('#cbb488', { tone: [255, 244, 220], wear: 0.4, dark: 'rgba(74,54,30,' }), 208, 0.86, 0.5),
-    mast:      pbr(timber('#8a683f'), 301, 0.78, 0.55),
-    mastDark:  pbr(timber('#4d3a26', 'rgba(8,6,4,', 'rgba(200,170,120,'), 302, 0.82, 0.5),
-    beam:      pbr(timber('#6e5233'), 303, 0.84, 0.5),
-    sail:      pbr(sailcloth('#e7dcc2'), 401, 0.94, 0.35, { side: THREE.DoubleSide }),
+    // photographed CC0 PBR sets (real grain, real normal relief) tinted per material
+    deck:      imgMat('wood_floor_deck', { tint: '#e6cfae', roughness: 0.9, normalScale: 1.25 }),
+    deckDark:  imgMat('old_planks_02', { tint: '#a08a72', roughness: 0.92, normalScale: 1.25 }),
+    hullDark:  imgMat('weathered_brown_planks', { tint: '#6d5645', roughness: 0.92, normalScale: 1.3 }),
+    hullBlack: imgMat('weathered_brown_planks', { tint: '#33302d', roughness: 0.88, normalScale: 1.3 }),
+    hullOchre: imgMat('weathered_planks', { tint: '#f0ad4e', gain: 1.12, roughness: 0.86, normalScale: 1.35 }),
+    hullRed:   imgMat('weathered_planks', { tint: '#bf4a31', gain: 1.05, roughness: 0.86, normalScale: 1.35 }),
+    hullCream: imgMat('weathered_planks', { tint: '#f0dcb2', gain: 1.18, roughness: 0.88, normalScale: 1.25 }),
+    hullGreen: imgMat('weathered_planks', { tint: '#4f8066', gain: 1.0, roughness: 0.86, normalScale: 1.35 }),
+    insideRed: imgMat('weathered_planks', { tint: '#ad4a32', gain: 1.05, roughness: 0.9, normalScale: 1.15 }),
+    insideCream: imgMat('wooden_planks', { tint: '#ecd7ae', gain: 1.12, roughness: 0.9, normalScale: 1.15 }),
+    mast:      imgMat('old_planks_02', { tint: '#e2b27a', gain: 1.08, roughness: 0.86, normalScale: 1.25 }),
+    mastDark:  imgMat('old_planks_02', { tint: '#9a6f42', roughness: 0.9, normalScale: 1.25 }),
+    beam:      imgMat('wooden_planks', { tint: '#c2935f', gain: 1.05, roughness: 0.9, normalScale: 1.2 }),
+    sail:      imgMat('rough_linen', { tint: '#fff1d2', gain: 1.08, roughness: 0.96, normalScale: 1.0, side: THREE.DoubleSide }),
+    goldTrim:  pbr(brass, 701, 0.32, 0.30, { metalness: 0.85 }),
     rope:      pbr(rope, 501, 0.96, 0.65),
-    iron:      pbr(iron, 601, 0.56, 0.55, { metalness: 0.72 }),
+    iron:      imgMat('rusty_metal_02', { tint: '#6a6a70', roughness: 0.9, metalness: 0.45, normalScale: 1.1 }),
     brass:     pbr(brass, 701, 0.32, 0.30, { metalness: 0.85 }),
-    stone:     pbr(stoneBlocks('#968c7a'), 801, 0.92, 0.65),
-    stoneOld:  pbr(stoneBlocks('#7f7868'), 802, 0.94, 0.65),
+    stone:     imgMat('rock_face_03', { tint: '#bcb4a6', roughness: 0.95, normalScale: 1.5, rx: 1, ry: 1 }),
+    stoneOld:  imgMat('cliff_side', { tint: '#aaa398', roughness: 0.95, normalScale: 1.5 }),
     cobble:    pbr(cobbles, 803, 0.9, 0.6),
     roof:      pbr(roofTiles, 804, 0.88, 0.55),
     plaster:   pbr(facade('#efe0c2', '#3f6a48', true), 811, 0.9, 0.35),
@@ -368,8 +371,8 @@ export function getM() {
     glassWarm: new THREE.MeshStandardMaterial({ color: '#ffd691', emissive: '#ff9f3e', emissiveIntensity: 1.6, roughness: 0.3 }),
     leaf:      new THREE.MeshStandardMaterial({ color: '#3d6334', roughness: 0.95, flatShading: true }),
     leafDark:  new THREE.MeshStandardMaterial({ color: '#294a2d', roughness: 0.95, flatShading: true }),
-    trunk:     new THREE.MeshStandardMaterial({ color: '#5a4530', roughness: 0.95 }),
-    rock:      new THREE.MeshStandardMaterial({ color: '#7b7466', roughness: 0.96, flatShading: true }),
+    trunk:     imgMat('brown_planks_03', { tint: '#8a6848', roughness: 0.95 }),
+    rock:      imgMat('low_tide_rocks', { tint: '#b3a896', roughness: 0.96, normalScale: 1.4 }),
     sand:      new THREE.MeshStandardMaterial({ color: '#c2ad82', roughness: 0.95 }),
     lampPost:  new THREE.MeshStandardMaterial({ color: '#2a2826', roughness: 0.7, metalness: 0.4 }),
     smoke:     new THREE.MeshStandardMaterial({ color: '#e9e5dc', roughness: 1.0, flatShading: true, transparent: true, opacity: 0.92 }),
@@ -474,32 +477,32 @@ export function getFlags() {
 // ===================== skies =====================
 export const SKY = {
   morning: {
-    top: '#123b7c', upper: '#2f6cae', mid: '#79aed9', horizon: '#f2dcc0', glowCol: '#ffd8a4',
-    sunCol: '#fff5e0', cloudLit: '#fffaf0', cloudMid: '#e9d6c8', cloudSh: '#9e9bb2',
-    seaTop: '#2f7092', seaDeep: '#0e3c5e', az: -38, el: 20, sunSize: 1.0, cloudAmt: 1.0,
-    water: { deep: '#083453', shallow: '#1d7592', hor: '#eed8b8', zen: '#366fae', sun: '#fff0cc', foam: '#f4f9f8' },
-    env: 1.0, hemi: ['#cfe2f4', '#9a8768', 1.22], sunI: 3.1, sunC: '#ffe4b8', rim: ['#ffd8aa', 0.82],
+    top: '#0b2c72', upper: '#1756a6', mid: '#4d94d8', horizon: '#ffe2b6', glowCol: '#ffc272',
+    sunCol: '#fff6e2', cloudLit: '#fffbf2', cloudMid: '#f0d6be', cloudSh: '#7878ac',
+    seaTop: '#2f7092', seaDeep: '#0e3c5e', az: -38, el: 20, sunSize: 1.15, cloudAmt: 1.3,
+    water: { deep: '#0a3f66', shallow: '#27a0b4', hor: '#ffe0b6', zen: '#1d5ca8', sun: '#fff0cc', foam: '#ffffff' },
+    env: 1.0, hemi: ['#cfe2f4', '#9a8768', 1.12], sunI: 3.5, sunC: '#ffe6bc', rim: ['#ffd8aa', 0.95],
   },
   noon: {
-    top: '#0f4790', upper: '#2c73bc', mid: '#84bde6', horizon: '#dcebf3', glowCol: '#fff3d0',
-    sunCol: '#fffbea', cloudLit: '#ffffff', cloudMid: '#e2eaf1', cloudSh: '#99aec4',
-    seaTop: '#2a7a9c', seaDeep: '#0d4468', az: 32, el: 54, sunSize: 0.8, cloudAmt: 0.9,
-    water: { deep: '#074264', shallow: '#1e88a6', hor: '#d9eef6', zen: '#2c6fb6', sun: '#fffbe8', foam: '#ffffff' },
-    env: 1.0, hemi: ['#d8eaf8', '#9a8b70', 1.28], sunI: 3.3, sunC: '#fff6e0', rim: ['#bcd8f0', 0.72],
+    top: '#0a3c8c', upper: '#1c64ba', mid: '#6cb0e6', horizon: '#e8f3fa', glowCol: '#fff2cc',
+    sunCol: '#fffbea', cloudLit: '#ffffff', cloudMid: '#e2ecf5', cloudSh: '#7a96c0',
+    seaTop: '#2a7a9c', seaDeep: '#0d4468', az: 32, el: 54, sunSize: 0.85, cloudAmt: 1.15,
+    water: { deep: '#084a74', shallow: '#22a2c0', hor: '#dff0f8', zen: '#1f62b2', sun: '#fffbe8', foam: '#ffffff' },
+    env: 1.0, hemi: ['#d8eaf8', '#9a8b70', 1.18], sunI: 3.6, sunC: '#fff6e0', rim: ['#bcd8f0', 0.8],
   },
   golden: {
-    top: '#1f3b70', upper: '#596c9e', mid: '#bf8c85', horizon: '#f9c188', glowCol: '#ffbc66',
-    sunCol: '#fff1cf', cloudLit: '#ffeccd', cloudMid: '#e4a892', cloudSh: '#856c8e',
-    seaTop: '#2f6082', seaDeep: '#0d3252', az: -30, el: 13, sunSize: 1.35, cloudAmt: 1.15,
-    water: { deep: '#072c4a', shallow: '#1a6480', hor: '#f6bd84', zen: '#35558f', sun: '#ffd898', foam: '#fdf3e2' },
-    env: 0.95, hemi: ['#d6cadc', '#8e7862', 1.06], sunI: 3.2, sunC: '#ffc47e', rim: ['#ffb878', 0.95],
+    top: '#18286a', upper: '#544a94', mid: '#cf6c7c', horizon: '#ffba68', glowCol: '#ff9c46',
+    sunCol: '#fff1cf', cloudLit: '#ffeacb', cloudMid: '#efa084', cloudSh: '#65488c',
+    seaTop: '#2f6082', seaDeep: '#0d3252', az: -30, el: 13, sunSize: 1.45, cloudAmt: 1.35,
+    water: { deep: '#0a2c56', shallow: '#1f7c9a', hor: '#ffb676', zen: '#344c98', sun: '#ffd48c', foam: '#fff4e2' },
+    env: 0.95, hemi: ['#d6cadc', '#8e7862', 1.0], sunI: 3.4, sunC: '#ffc078', rim: ['#ffb878', 1.05],
   },
   sunset: {
-    top: '#131c4a', upper: '#41346e', mid: '#9d4f78', horizon: '#ff8d50', glowCol: '#ff9c4a',
-    sunCol: '#fff0c4', cloudLit: '#ffc692', cloudMid: '#c26b82', cloudSh: '#4b3c70',
-    seaTop: '#3a4c7c', seaDeep: '#0c1a3a', az: -22, el: 6, sunSize: 1.9, cloudAmt: 1.2,
-    water: { deep: '#0a1638', shallow: '#3a3c6e', hor: '#ff9550', zen: '#3b3a78', sun: '#ffc078', foam: '#fff0d8' },
-    env: 0.9, hemi: ['#c8b2d4', '#6e5866', 0.95], sunI: 3.0, sunC: '#ff9d58', rim: ['#ff9c72', 1.05],
+    top: '#0f1346', upper: '#3a2870', mid: '#a8407a', horizon: '#ff7a44', glowCol: '#ff8838',
+    sunCol: '#fff0c4', cloudLit: '#ffc08c', cloudMid: '#d05e78', cloudSh: '#3a2c6c',
+    seaTop: '#3a4c7c', seaDeep: '#0c1a3a', az: -22, el: 6, sunSize: 1.9, cloudAmt: 1.35,
+    water: { deep: '#081238', shallow: '#3c3a7a', hor: '#ff8646', zen: '#3a2e7c', sun: '#ffb268', foam: '#fff2dc' },
+    env: 0.9, hemi: ['#c8b2d4', '#6e5866', 0.92], sunI: 3.2, sunC: '#ff9854', rim: ['#ff9670', 1.1],
   },
 };
 export function sunDirOf(p) {
@@ -536,11 +539,11 @@ function drawCumulus(g, cx, baseY, width, height, r, p, alpha = 1) {
     }
   }
   puffs.sort((a, b) => b.py - a.py);
-  for (const q of puffs) softPuff(g, q.px + height * 0.06, q.py + q.ry * 0.34, q.rx * 1.05, q.ry * 0.95, p.cloudSh, p.cloudSh, 0.50 * alpha);
-  for (const q of puffs) softPuff(g, q.px, q.py + q.ry * 0.10, q.rx, q.ry, p.cloudMid, p.cloudSh, 0.62 * alpha);
+  for (const q of puffs) softPuff(g, q.px + height * 0.06, q.py + q.ry * 0.34, q.rx * 1.05, q.ry * 0.95, p.cloudSh, p.cloudSh, 0.60 * alpha);
+  for (const q of puffs) softPuff(g, q.px, q.py + q.ry * 0.10, q.rx, q.ry, p.cloudMid, p.cloudSh, 0.68 * alpha);
   for (const q of puffs) {
     const lit = 0.45 + 0.55 * q.kk;
-    softPuff(g, q.px - q.rx * 0.12, q.py - q.ry * 0.40, q.rx * 0.68, q.ry * 0.58, p.cloudLit, p.cloudMid, 0.72 * lit * alpha);
+    softPuff(g, q.px - q.rx * 0.12, q.py - q.ry * 0.40, q.rx * 0.68, q.ry * 0.58, p.cloudLit, p.cloudMid, 0.82 * lit * alpha);
   }
 }
 function wrapX(g, W, x, fn) { for (const dx of [-W, 0, W]) { g.save(); g.translate(x + dx, 0); fn(); g.restore(); } }
@@ -715,7 +718,7 @@ void main() {
   vec3 n3 = texture2D(uNorm, uv * 0.520 + vec2(t * 0.052, -t * 0.040)).xyz * 2.0 - 1.0;
   float dfade = clamp(1.25 - dist / 130.0, 0.15, 1.0);
   vec3 dn = vec3((n1.x * 0.50 + n2.x * 0.40 + n3.x * 0.34) * dfade, 0.0, (n1.y * 0.50 + n2.y * 0.40 + n3.y * 0.34) * dfade);
-  vec3 N = normalize(vNrm + dn * 0.62);
+  vec3 N = normalize(vNrm + dn * 0.95);
   float ndv = max(dot(N, V), 0.0);
   float fres = 0.025 + 0.975 * pow(1.0 - ndv, 5.0);
   vec3 R = reflect(-V, N);
@@ -731,15 +734,15 @@ void main() {
   // crisp sun glitter
   vec3 H = normalize(V + uSunDir);
   float nh = max(dot(N, H), 0.0);
-  col += uSunCol * (pow(nh, 420.0) * 4.5 + pow(nh, 56.0) * 0.34);
+  col += uSunCol * (pow(nh, 420.0) * 6.0 + pow(nh, 56.0) * 0.50);
   // foam streaks (broken whitecaps)
   float f1 = texture2D(uNoise, uv * 0.055 + vec2(t * 0.016, t * 0.008)).r;
   float f2 = texture2D(uNoise, uv * 0.150 + vec2(-t * 0.024, t * 0.013)).g;
   float f3 = texture2D(uNoise, uv * 0.360 + vec2(t * 0.030, -t * 0.020)).b;
   float crestF = clamp(vCrest * 1.45 + 0.18, 0.0, 1.0);
-  float foamMask = f1 * f2 * 2.1 + crestF * 0.72 + f3 * 0.22 - 0.86;
+  float foamMask = f1 * f2 * 2.25 + crestF * 0.78 + f3 * 0.24 - 0.80;
   float foam = smoothstep(0.0, 0.16, foamMask) * (0.35 + 0.65 * dfade);
-  col = mix(col, uFoam, clamp(foam * 0.80, 0.0, 0.85));
+  col = mix(col, uFoam, clamp(foam * 0.9, 0.0, 0.9));
   // horizon blend
   float hb = smoothstep(90.0, 230.0, dist);
   col = mix(col, skyCol(normalize(vec3(-V.x, 0.025, -V.z))), hb);
