@@ -535,15 +535,37 @@ function audit(shot, sec, f) {
       const nx = Math.sin(want), nz = Math.cos(want); // plane normal toward camera
       const tx = Math.cos(want), tz = -Math.sin(want); // plane tangent (actor's right)
       const hw = VIS_HALF_W * castScale;
-      for (const { b, c: sc, s: ss } of solids) {
-        const sgn = (x, y, z) => (x - wp.x) * nx + (z - wp.z) * nz;
-        let mn = Infinity, mx = -Infinity;
-        for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) { const v = sgn(x, 0, z); if (v < mn) mn = v; if (v > mx) mx = v; }
-        if (mn > -0.02 || mx < 0.02) continue; // entirely in front of or behind the card plane
-        const u = (sc.x - wp.x) * tx + (sc.z - wp.z) * tz;
-        const eu = Math.abs(tx) * ss.x / 2 + Math.abs(tz) * ss.z / 2;
+      // Clip the solid's XZ footprint to the thin slab |sgn| <= 0.02 around the card plane and
+      // take the actor-tangent (u) range of that intersection: a wide wall behind the actor that
+      // only crosses the infinite plane far to the side is not a penetration.
+      const EPS = 0.02;
+      const strip = (b) => {
+        let poly = [[b.min.x, b.min.z], [b.max.x, b.min.z], [b.max.x, b.max.z], [b.min.x, b.max.z]];
+        for (const [sg, lim] of [[1, EPS], [-1, EPS]]) {
+          const out = [];
+          const f = (p) => sg * ((p[0] - wp.x) * nx + (p[1] - wp.z) * nz) - lim;
+          for (let i = 0; i < poly.length; i++) {
+            const a = poly[i], b2 = poly[(i + 1) % poly.length];
+            const fa = f(a), fb = f(b2);
+            if (fa <= 0) out.push(a);
+            if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)) {
+              const t = fa / (fa - fb);
+              out.push([a[0] + (b2[0] - a[0]) * t, a[1] + (b2[1] - a[1]) * t]);
+            }
+          }
+          poly = out;
+          if (!poly.length) return null;
+        }
+        let umin = Infinity, umax = -Infinity;
+        for (const p of poly) { const u = (p[0] - wp.x) * tx + (p[1] - wp.z) * tz; if (u < umin) umin = u; if (u > umax) umax = u; }
+        return [umin, umax];
+      };
+      for (const { b, c: sc } of solids) {
         const iy = Math.min(wp.y + VIS_TOP * castScale, b.max.y) - Math.max(wp.y + VIS_BOT * castScale, b.min.y);
-        if (Math.abs(u) < hw + eu - 0.10 && iy > 0.28) {
+        if (iy <= 0.28) continue;
+        const r = strip(b);
+        if (!r) continue;
+        if (r[1] > -hw + 0.10 && r[0] < hw - 0.10) {
           issues.push(`actor-in-solid ${c.who} ${shot.set} solid@${sc.toArray().map(v => v.toFixed(2))} actor@${wp.toArray().map(v => v.toFixed(2))}`);
           break;
         }
@@ -552,17 +574,19 @@ function audit(shot, sec, f) {
 
     // Screen-space framing of the visible doodle box (±0.60 m × 0.02..1.62 m).
     if (lastFrame || !isTilt) {
-      const topV = new THREE.Vector3(), tmpC = new THREE.Vector3();
-      let x0 = Infinity, x1 = -Infinity, topY = Infinity, bottomY = -Infinity;
+      const topV = new THREE.Vector3(), tmpC = new THREE.Vector3(), fwd = new THREE.Vector3();
+      camera.getWorldDirection(fwd);
+      let x0 = Infinity, x1 = -Infinity, topY = Infinity, bottomY = -Infinity, behind = false;
       for (const [dx, dy] of [[-VIS_HALF_W, VIS_BOT], [VIS_HALF_W, VIS_BOT], [-VIS_HALF_W, VIS_TOP], [VIS_HALF_W, VIS_TOP]]) {
         tmpC.set(dx * castScale, dy * castScale, 0);
-        g.localToWorld(tmpC).project(camera);
+        g.localToWorld(tmpC);
+        if (topV.copy(tmpC).sub(camPos).dot(fwd) < 0.15) behind = true; // card plane passed behind the lens
+        tmpC.project(camera);
         const px = (tmpC.x + 1) * 0.5 * W, py = (1 - tmpC.y) * 0.5 * H;
         if (px < x0) x0 = px; if (px > x1) x1 = px;
         if (py < topY) topY = py; if (py > bottomY) bottomY = py;
       }
-      void topV;
-      const offFrame = bottomY < 0 || topY > H;
+      const offFrame = behind || bottomY < 0 || topY > H;
       const exitingBottom = bottomY > H - 10;
       if (!offFrame) {
         if (topY < -6 && bottomY > 300) issues.push(`sprite-top-crop ${c.who} top=${topY.toFixed(0)}`);

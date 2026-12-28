@@ -180,14 +180,14 @@ export function makeCabin() {
   desk.add(put(mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 10), M.cream), 0.18, 0.975, 0.34, 0, 0, Math.PI / 2));
   desk.add(put(mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.30, 10), M.brass), -0.34, 0.978, 0.35, 0, 0, Math.PI / 2));
   desk.add(put(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 10), M.leather), 0.52, 0.98, 0.34, 0, 0, Math.PI / 2));
-  desk.position.set(0, 0, -1.02); g.add(desk);
+  desk.position.set(0, 0, -0.87); g.add(desk); // kept clear of the 2D actor cards at z=-1.58
 
   // chair behind desk (captain's chair back visible)
   const chair = new THREE.Group();
   chair.add(put(box(0.9, 0.12, 0.75, M.beam), 0, 0.62, 0)); chair.add(put(bigBox(0.95, 1.25, 0.10, M.insideRed, 1.4), 0, 1.25, -0.36));
   chair.add(put(box(1.05, 0.10, 0.14, M.beam), 0, 1.92, -0.36));
   for (const s of [-1, 1]) chair.add(put(box(0.10, 0.66, 0.10, M.beam), s * 0.42, 0.33, 0.3));
-  chair.position.set(0, 0, -2.05); g.add(chair);
+  chair.position.set(0, 0, -2.30); g.add(chair); // tucked against stern wall, clear of actor cards
 
   // hanging brass lantern from ceiling
   const hl = new THREE.Group();
