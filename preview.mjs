@@ -36,7 +36,32 @@ try {
   throw new Error('startup failed: ' + (errs.join(' | ') || String(e)));
 }
 fs.mkdirSync('preview', { recursive: true });
-const frames = [5, 66, 184, 302, 452, 580, 680, 773, 850, 937, 1028, 1102, 1177, 1284, 1388, 1494, 1613, 1715, 1792, 1857, 1953, 1000, 1070, 2005];
+// v2: 51 sample frames across all 23 plans, each inside an active caption (caption_check.py).
+const frames = [
+  20, 62, 100, 127,          // p0  hero deck haul + tilt up to hoisting trade flag
+  145, 200, 225,             // p1  aerial harbour & fleet
+  250, 310, 350,             // p2  Jolly Roger macro (+ cannon at 354)
+  390, 430,                  // p3a harbour wide under trade flag
+  470,                       // p3b fleet close (trade + fish)
+  505, 524,                  // p3c distress smack close
+  555, 612,                  // p4  merchantman sailing across the bay
+  645, 705,                  // p5  cabin: captains laughing
+  770,                       // p6  cabin: chart overhead
+  830, 880,                  // p7  cabin: fisherman with fish
+  935, 970,                  // p8  high-angle approach, bell
+  1000, 1040, 1068,          // p9  hero deck halyard tug, trade flag falls
+  1090, 1122,                // p10 black flag hoist
+  1150, 1185, 1215,          // p11 ships alongside, cannon flash at 1207
+  1270, 1335,                // p12 hero deck: spyglass & crew
+  1370, 1410,                // p13 high wide: trader turns in
+  1450, 1480, 1530,          // p14 tavern door, pizza
+  1590, 1630, 1660,          // p15 cabin chart, confident captains
+  1690, 1745,                // p16 hero deck: cutlass, crew, black flag
+  1785, 1815,                // p17 black flag tight close-up
+  1845, 1875,                // p18 fallen trade flag on deck
+  1905,                      // p19a sunset deck, tilt-up starts
+  1940, 1960,                // p19b cut to Jolly Roger at sunset
+];
 for (const f of frames) {
   const data = await page.evaluate(async n => {
     await window.renderFrame(n);

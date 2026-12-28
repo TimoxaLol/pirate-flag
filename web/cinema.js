@@ -45,10 +45,14 @@ export function makeRig(camera, shots) {
       b.clone().add(new THREE.Vector3(r * 0.045, -0.006, 0.02)),
       b.clone().add(new THREE.Vector3(-r2 * 0.018, 0.004, -0.03)),
     ];
+    // v2: optional end-point dolly / scripted camera (continuous, zero velocity at both ends).
+    const camTo = s.camTo ? new THREE.Vector3(...s.camTo) : a.clone();
+    const lookTo = s.lookTo ? new THREE.Vector3(...s.lookTo) : b.clone();
     return {
       ...s, idx,
       camCurve: new THREE.CatmullRomCurve3(camPts, false, 'centripetal', 0.5),
       lookCurve: new THREE.CatmullRomCurve3(lookPts, false, 'centripetal', 0.5),
+      camFromVec: a.clone(), camToVec: camTo, lookFromVec: b.clone(), lookToVec: lookTo,
     };
   });
 
@@ -68,8 +72,21 @@ export function makeRig(camera, shots) {
       const k = at(frame, s.s, s.e - 1);
       const u = smoother(k); // quintic: zero velocity & acceleration at both ends
 
-      const p = s.camCurve.getPoint(u);
-      const target = s.lookCurve.getPoint(u);
+      let p, target;
+      if (s.camAt) {
+        p = new THREE.Vector3(...s.camAt(k, u, frame));
+      } else if (s.camTo) {
+        p = s.camFromVec.clone().lerp(s.camToVec, u);
+      } else {
+        p = s.camCurve.getPoint(u);
+      }
+      if (s.lookAt) {
+        target = new THREE.Vector3(...s.lookAt(k, u, frame));
+      } else if (s.lookTo) {
+        target = s.lookFromVec.clone().lerp(s.lookToVec, u);
+      } else {
+        target = s.lookCurve.getPoint(u);
+      }
 
       // Physical room envelope: camera stays strictly inside the built shell, above the floor.
       if (s.bounds) {
