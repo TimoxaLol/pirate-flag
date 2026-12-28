@@ -430,8 +430,8 @@ const SHOTS = [
     approach: 0.55,
     cast: [] },
   // 9: 32.77–35.77 — «На мачте дёргали верёвку — и торговый флаг падал» tight mast + tug
-  { s: 983, e: 1073, set: 'mastClose', light: 'dusk', fov: 72,
-    cam: [-2.45, 2.10, 3.55], look: [0.15, 3.45, 0.0], bounds: [-4.0, 1.0, 1.2, 3.8, 2.0, 6.0],
+  { s: 983, e: 1073, set: 'mastClose', light: 'dusk', fov: 78,
+    cam: [-2.45, 1.60, 3.75], look: [0.15, 2.35, 0.0], bounds: [-4.0, 1.0, 1.2, 3.8, 2.0, 6.0],
     tradeVis: true, tradeFall: true, blackVis: false, fallenVis: false,
     cast: [A('pirateA', [-0.85, 0, 0.85], { arc: 'haul', expr: 'stern' })] },
   // 10: 35.77–37.70 — «На его месте поднимался чёрный» dramatic upward macro of black flag
@@ -516,8 +516,9 @@ function tryFix(s, fov, back, scale) {
   let worst = 0;
   for (let k = 0; k <= 6; k++) {
     const f = Math.round(s.s + (s.e - 1 - s.s) * (k / 6));
-    camera.fov = fov; camera.updateProjectionMatrix();
     rig.apply(f);
+    camera.fov = fov; camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
     if (back) {
       frFwd.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
       camera.position.addScaledVector(frFwd, -back);

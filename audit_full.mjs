@@ -42,7 +42,13 @@ const result = await page.evaluate(() => {
 console.log('AUDIT frames:', Object.values(result.counts).reduce((a, b) => a + b, 0), 'in', ((Date.now() - t0) / 1000).toFixed(1), 's');
 console.log('PLANS:', Object.keys(result.counts).length, 'FIX:', JSON.stringify(result.fix));
 console.log('ISSUES:', result.issues.length);
-for (const s of result.issues.slice(0, 80)) console.log(' ', s);
+const grouped = new Map();
+for (const s of result.issues) {
+  const g = s.replace(/^\d+ /, '').replace(/-?\d+\.\d+,-?\d+\.\d+$/, '');
+  if (!grouped.has(g)) grouped.set(g, []);
+  grouped.get(g).push(s);
+}
+for (const [g, arr] of grouped) console.log(' ', arr.length, 'x', g, '| e.g.', arr[0]);
 if (errs.length) console.log('PAGE ERRORS:', errs.join(' | '));
 await browser.close(); server.close();
 process.exit(result.issues.length || errs.length ? 1 : 0);
