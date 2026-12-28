@@ -553,9 +553,11 @@ export function skyTexture(name) {
   g.restore();
   // cirrus streaks high up
   g.save();
-  for (let i = 0; i < 26; i++) {
-    const x = r() * W, y = H * (0.06 + r() * 0.20), w = W * (0.05 + r() * 0.10), hh = H * (0.003 + r() * 0.006);
-    g.fillStyle = hexA(p.cloudLit, 0.10 + r() * 0.16);
+  // (kept away from the zenith: horizontal equirect streaks near the pole wrap into rings when
+  //  the camera looks straight up a mast, so 0.00-0.215 stays clean upper sky)
+  for (let i = 0; i < 22; i++) {
+    const x = r() * W, y = H * (0.225 + r() * 0.085), w = W * (0.035 + r() * 0.06), hh = H * (0.0025 + r() * 0.004);
+    g.fillStyle = hexA(p.cloudLit, 0.07 + r() * 0.11);
     for (const dx of [-W, 0, W]) { g.beginPath(); g.ellipse(x + dx, y, w, hh, -0.06, 0, 7); g.fill(); }
   }
   g.restore();
