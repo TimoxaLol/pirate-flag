@@ -34,10 +34,14 @@ function normCol(set) {
   for (let i = 0; i < d.length; i += 4 * 37) { sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; n++; }
   const mean = sum / n;
   const gain = Math.pow(168 / mean, 1.0);
+  const DESAT = { rough_linen: 0.92, blue_painted_planks: 0.25 };
+  const ds = DESAT[set] || 0;
   for (let i = 0; i < d.length; i += 4) {
-    d[i] = Math.min(255, 255 * Math.pow(d[i] / 255, 0.82) * gain);
-    d[i + 1] = Math.min(255, 255 * Math.pow(d[i + 1] / 255, 0.82) * gain);
-    d[i + 2] = Math.min(255, 255 * Math.pow(d[i + 2] / 255, 0.82) * gain);
+    let r = Math.min(255, 255 * Math.pow(d[i] / 255, 0.82) * gain);
+    let g2 = Math.min(255, 255 * Math.pow(d[i + 1] / 255, 0.82) * gain);
+    let b = Math.min(255, 255 * Math.pow(d[i + 2] / 255, 0.82) * gain);
+    if (ds) { const l = r * 0.3 + g2 * 0.59 + b * 0.11; r += (l - r) * ds; g2 += (l - g2) * ds; b += (l - b) * ds; }
+    d[i] = r; d[i + 1] = g2; d[i + 2] = b;
   }
   g.putImageData(id, 0, 0);
   colCache.set(set, c);
@@ -68,6 +72,24 @@ export function imgMat(set, opt = {}) {
     roughnessMap = tex(set, 'rough', rx, ry, false);
   if (rot) for (const t of [map, normalMap, roughnessMap]) { t.center.set(0.5, 0.5); t.rotation = rot; }
   const m = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap, metalness, roughness, side });
+  m.color.set(tint).multiplyScalar(gain);
+  m.normalScale.set(normalScale, normalScale);
+  return m;
+}
+
+// Photo PBR set whose albedo is multiplied by a painted detail layer (seams, reef bands, stains).
+export function imgMatDetail(set, detailCanvas, opt = {}) {
+  const { tint = '#ffffff', gain = 1, side = THREE.DoubleSide, normalScale = 1.0 } = opt;
+  const base = normCol(set);
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const g = c.getContext('2d');
+  g.drawImage(base, 0, 0, 1024, 1024);
+  g.globalCompositeOperation = 'multiply';
+  g.drawImage(detailCanvas, 0, 0, 1024, 1024);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8;
+  const m = new THREE.MeshStandardMaterial({ map, normalMap: tex(set, 'nor', 1, 1, false),
+    roughnessMap: tex(set, 'rough', 1, 1, false), roughness: 1, metalness: 0, side });
   m.color.set(tint).multiplyScalar(gain);
   m.normalScale.set(normalScale, normalScale);
   return m;

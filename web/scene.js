@@ -106,12 +106,12 @@ function applyLight(shot) {
   if (set === 'cabin') {
     const fx = look[0], fy = 1.0, fz = look[2];
     scene.background = CABIN_BG; scene.environment = roomEnv(); scene.backgroundIntensity = 1.0;
-    hemi.color.set('#ffd9b4'); hemi.groundColor.set('#3a281d'); hemi.intensity = 0.46;
+    hemi.color.set('#ffe4cc'); hemi.groundColor.set('#40302a'); hemi.intensity = 0.62;
     // warm key through the upper-left of the cabin (lights desk, chart, books, woodwork)
-    sun.color.set('#ffd2a0'); sun.intensity = 2.35;
+    sun.color.set('#ffe6cc'); sun.intensity = 2.25;
     sun.position.set(fx - 5.2, 8.2, fz + 6.4); sun.target.position.set(fx, 0.9, fz); sun.target.updateMatrixWorld();
     // low golden back-fill from the direction of the stern windows (does not cast shadows)
-    rim.color.set('#ffc48a'); rim.intensity = 1.25;
+    rim.color.set('#ffd2a6'); rim.intensity = 1.15;
     rim.position.set(fx + 2.4, 6.2, fz - 10.0); rim.target.position.set(fx, 1.0, fz - 0.4); rim.target.updateMatrixWorld();
     lampA.color.set('#ffb35a'); lampA.position.set(cabin.lampPos[0], cabin.lampPos[1], cabin.lampPos[2]);
     lampA.intensity = 3.4; lampA.distance = 7; lampA.decay = 1.8;
@@ -619,7 +619,7 @@ function drawFrame(f, skipRender = false) {
     renderer.render(scene, camera);
     // Ricks-Clips grade: high saturation, punchy contrast, warm highlights, soft violet vignette.
     outG.save();
-    outG.filter = 'saturate(1.26) contrast(1.10) brightness(1.02)';
+    outG.filter = 'saturate(1.12) contrast(1.06) brightness(1.02)';
     outG.drawImage(glCanvas, 0, 0, W, H);
     outG.restore();
     if (!_vignette) {
@@ -627,7 +627,7 @@ function drawFrame(f, skipRender = false) {
       const vg = vc.getContext('2d');
       const gr = vg.createRadialGradient(W * 0.5, H * 0.46, H * 0.28, W * 0.5, H * 0.48, H * 0.72);
       gr.addColorStop(0, 'rgba(12,10,26,0)'); gr.addColorStop(0.62, 'rgba(12,10,26,0)');
-      gr.addColorStop(1, 'rgba(12,10,30,0.36)');
+      gr.addColorStop(1, 'rgba(12,10,30,0.28)');
       vg.fillStyle = gr; vg.fillRect(0, 0, W, H);
       _vignette = vc;
     }

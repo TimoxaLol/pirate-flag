@@ -2,7 +2,7 @@
 // Raw albedo + explicit height -> Sobel normal + roughness. No blur/bloom/SSAO/DOF/haze/FXAA.
 import * as THREE from './lib/three.module.js';
 import { rng, cv, pair } from './pirate_base.js';
-import { imgMat } from './tex.js';
+import { imgMat, imgMatDetail } from './tex.js';
 
 const QA = typeof location !== 'undefined' && new URLSearchParams(location.search).has('qa');
 const PXS = QA ? 512 : 1024;
@@ -330,26 +330,26 @@ export function getM() {
   if (_mats) return _mats;
   const M = {
     // photographed CC0 PBR sets (real grain, real normal relief) tinted per material
-    deck:      imgMat('wood_floor_deck', { tint: '#e6cfae', roughness: 0.9, normalScale: 1.25 }),
-    deckDark:  imgMat('old_planks_02', { tint: '#a08a72', roughness: 0.92, normalScale: 1.25 }),
-    hullDark:  imgMat('weathered_brown_planks', { tint: '#6d5645', roughness: 0.92, normalScale: 1.3 }),
-    hullBlack: imgMat('weathered_brown_planks', { tint: '#33302d', roughness: 0.88, normalScale: 1.3 }),
-    hullOchre: imgMat('weathered_planks', { tint: '#f0ad4e', gain: 1.12, roughness: 0.86, normalScale: 1.35 }),
-    hullRed:   imgMat('weathered_planks', { tint: '#bf4a31', gain: 1.05, roughness: 0.86, normalScale: 1.35 }),
-    hullCream: imgMat('weathered_planks', { tint: '#f0dcb2', gain: 1.18, roughness: 0.88, normalScale: 1.25 }),
-    hullGreen: imgMat('weathered_planks', { tint: '#4f8066', gain: 1.0, roughness: 0.86, normalScale: 1.35 }),
-    insideRed: imgMat('weathered_planks', { tint: '#ad4a32', gain: 1.05, roughness: 0.9, normalScale: 1.15 }),
-    insideCream: imgMat('wooden_planks', { tint: '#ecd7ae', gain: 1.12, roughness: 0.9, normalScale: 1.15 }),
-    mast:      imgMat('old_planks_02', { tint: '#e2b27a', gain: 1.08, roughness: 0.86, normalScale: 1.25 }),
-    mastDark:  imgMat('old_planks_02', { tint: '#9a6f42', roughness: 0.9, normalScale: 1.25 }),
-    beam:      imgMat('wooden_planks', { tint: '#c2935f', gain: 1.05, roughness: 0.9, normalScale: 1.2 }),
-    sail:      imgMat('rough_linen', { tint: '#fff1d2', gain: 1.08, roughness: 0.96, normalScale: 1.0, side: THREE.DoubleSide }),
+    deck:      imgMat('wood_floor_deck', { tint: '#d3bfa0', roughness: 0.9, normalScale: 1.25 }),
+    deckDark:  imgMat('old_planks_02', { tint: '#b29c82', roughness: 0.92, normalScale: 1.25 }),
+    hullDark:  imgMat('weathered_brown_planks', { tint: '#7d6753', roughness: 0.92, normalScale: 1.3 }),
+    hullBlack: imgMat('weathered_brown_planks', { tint: '#3c3835', roughness: 0.88, normalScale: 1.3 }),
+    hullOchre: imgMat('weathered_planks', { tint: '#dba75c', roughness: 0.86, normalScale: 1.35 }),
+    hullRed:   imgMat('weathered_planks', { tint: '#c25c40', roughness: 0.86, normalScale: 1.35 }),
+    hullCream: imgMat('weathered_planks', { tint: '#eddcbc', roughness: 0.88, normalScale: 1.25 }),
+    hullGreen: imgMat('weathered_planks', { tint: '#5f8c73', roughness: 0.86, normalScale: 1.35 }),
+    insideRed: imgMat('weathered_planks', { tint: '#9c4e3a', roughness: 0.9, normalScale: 1.15 }),
+    insideCream: imgMat('wooden_planks', { tint: '#e0d0b0', roughness: 0.9, normalScale: 1.15 }),
+    mast:      imgMat('old_planks_02', { tint: '#cfa87c', roughness: 0.86, normalScale: 1.25 }),
+    mastDark:  imgMat('old_planks_02', { tint: '#9c7a56', roughness: 0.9, normalScale: 1.25 }),
+    beam:      imgMat('wooden_planks', { tint: '#b6906a', roughness: 0.9, normalScale: 1.2 }),
+    sail:      (() => { const [sc, sg] = cv(1024, 1024); sailcloth('#fff4dc')(sg, sg, rng(401)); return imgMatDetail('rough_linen', sc, { tint: '#fff2d6', side: THREE.DoubleSide, normalScale: 1.0 }); })(),
     goldTrim:  pbr(brass, 701, 0.32, 0.30, { metalness: 0.85 }),
     rope:      pbr(rope, 501, 0.96, 0.65),
     iron:      imgMat('rusty_metal_02', { tint: '#6a6a70', roughness: 0.9, metalness: 0.45, normalScale: 1.1 }),
     brass:     pbr(brass, 701, 0.32, 0.30, { metalness: 0.85 }),
-    stone:     imgMat('rock_face_03', { tint: '#bcb4a6', roughness: 0.95, normalScale: 1.5, rx: 1, ry: 1 }),
-    stoneOld:  imgMat('cliff_side', { tint: '#aaa398', roughness: 0.95, normalScale: 1.5 }),
+    stone:     pbr(stoneBlocks('#9a9080'), 801, 0.92, 0.65),
+    stoneOld:  pbr(stoneBlocks('#847c6c'), 802, 0.94, 0.65),
     cobble:    pbr(cobbles, 803, 0.9, 0.6),
     roof:      pbr(roofTiles, 804, 0.88, 0.55),
     plaster:   pbr(facade('#efe0c2', '#3f6a48', true), 811, 0.9, 0.35),
@@ -373,7 +373,7 @@ export function getM() {
     leafDark:  new THREE.MeshStandardMaterial({ color: '#294a2d', roughness: 0.95, flatShading: true }),
     trunk:     imgMat('brown_planks_03', { tint: '#8a6848', roughness: 0.95 }),
     rock:      imgMat('low_tide_rocks', { tint: '#b3a896', roughness: 0.96, normalScale: 1.4 }),
-    sand:      new THREE.MeshStandardMaterial({ color: '#c2ad82', roughness: 0.95 }),
+    sand:      new THREE.MeshStandardMaterial({ color: '#c9b58c', roughness: 0.95 }),
     lampPost:  new THREE.MeshStandardMaterial({ color: '#2a2826', roughness: 0.7, metalness: 0.4 }),
     smoke:     new THREE.MeshStandardMaterial({ color: '#e9e5dc', roughness: 1.0, flatShading: true, transparent: true, opacity: 0.92 }),
     chart:     null, // set below
@@ -661,6 +661,14 @@ export function skyTexture(name) {
   const hz = g.createLinearGradient(0, H * 0.468, 0, H * 0.515);
   hz.addColorStop(0, hexA(p.horizon, 0)); hz.addColorStop(0.62, hexA(p.horizon, 0.42)); hz.addColorStop(1, hexA(p.horizon, 0));
   g.fillStyle = hz; g.fillRect(0, H * 0.468, W, H * 0.05);
+  // 1-px dither breaks gradient banding after the colour grade
+  {
+    const dr = rng(4242 + name.length);
+    for (let i = 0; i < 42000; i++) {
+      g.fillStyle = dr() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)';
+      g.fillRect(dr() * W, dr() * H, 2, 2);
+    }
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.mapping = THREE.EquirectangularReflectionMapping;
@@ -717,8 +725,8 @@ void main() {
   vec3 n2 = texture2D(uNorm, uv * 0.190 + vec2(-t * 0.030, t * 0.034)).xyz * 2.0 - 1.0;
   vec3 n3 = texture2D(uNorm, uv * 0.520 + vec2(t * 0.052, -t * 0.040)).xyz * 2.0 - 1.0;
   float dfade = clamp(1.25 - dist / 130.0, 0.15, 1.0);
-  vec3 dn = vec3((n1.x * 0.50 + n2.x * 0.40 + n3.x * 0.34) * dfade, 0.0, (n1.y * 0.50 + n2.y * 0.40 + n3.y * 0.34) * dfade);
-  vec3 N = normalize(vNrm + dn * 0.95);
+  vec3 dn = vec3((n1.x * 0.55 + n2.x * 0.34 + n3.x * 0.14) * dfade, 0.0, (n1.y * 0.55 + n2.y * 0.34 + n3.y * 0.14) * dfade);
+  vec3 N = normalize(vNrm + dn * 0.62);
   float ndv = max(dot(N, V), 0.0);
   float fres = 0.025 + 0.975 * pow(1.0 - ndv, 5.0);
   vec3 R = reflect(-V, N);
@@ -729,7 +737,7 @@ void main() {
   float up = clamp(N.y, 0.0, 1.0);
   vec3 body = mix(uShallow, uDeep, smoothstep(0.72, 1.0, up));
   float sss = pow(clamp(dot(V, -uSunDir) * 0.5 + 0.5, 0.0, 1.0), 2.5) * clamp(vCrest * 1.3 + 0.35, 0.0, 1.0);
-  body += uShallow * 0.55 * sss * (1.0 - up * 0.7);
+  body += uShallow * 0.42 * sss * (1.0 - up * 0.7);
   vec3 col = mix(body, refl, fres);
   // crisp sun glitter
   vec3 H = normalize(V + uSunDir);
@@ -740,9 +748,9 @@ void main() {
   float f2 = texture2D(uNoise, uv * 0.150 + vec2(-t * 0.024, t * 0.013)).g;
   float f3 = texture2D(uNoise, uv * 0.360 + vec2(t * 0.030, -t * 0.020)).b;
   float crestF = clamp(vCrest * 1.45 + 0.18, 0.0, 1.0);
-  float foamMask = f1 * f2 * 2.25 + crestF * 0.78 + f3 * 0.24 - 0.80;
+  float foamMask = f1 * f2 * 1.55 + crestF * 0.62 + f3 * 0.10 - 0.98;
   float foam = smoothstep(0.0, 0.16, foamMask) * (0.35 + 0.65 * dfade);
-  col = mix(col, uFoam, clamp(foam * 0.9, 0.0, 0.9));
+  col = mix(col, uFoam, clamp(foam * 0.62, 0.0, 0.8));
   // horizon blend
   float hb = smoothstep(90.0, 230.0, dist);
   col = mix(col, skyCol(normalize(vec3(-V.x, 0.025, -V.z))), hb);
