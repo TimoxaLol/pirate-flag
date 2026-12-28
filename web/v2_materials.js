@@ -343,7 +343,7 @@ export function getM() {
     mast:      imgMat('old_planks_02', { tint: '#cfa87c', roughness: 0.86, normalScale: 1.25 }),
     mastDark:  imgMat('old_planks_02', { tint: '#9c7a56', roughness: 0.9, normalScale: 1.25 }),
     beam:      imgMat('wooden_planks', { tint: '#b6906a', roughness: 0.9, normalScale: 1.2 }),
-    sail:      (() => { const [sc, sg] = cv(1024, 1024); sailcloth('#fff4dc')(sg, sg, rng(401)); return imgMatDetail('rough_linen', sc, { tint: '#fff2d6', side: THREE.DoubleSide, normalScale: 1.0 }); })(),
+    sail:      (() => { const [sc, sg] = cv(1024, 1024), [hc, hg] = cv(1024, 1024); sailcloth('#fff4dc')(sg, hg, rng(401)); return imgMatDetail('rough_linen', sc, { tint: '#fff2d6', side: THREE.DoubleSide, normalScale: 1.0 }); })(),
     goldTrim:  pbr(brass, 701, 0.32, 0.30, { metalness: 0.85 }),
     rope:      pbr(rope, 501, 0.96, 0.65),
     iron:      imgMat('rusty_metal_02', { tint: '#6a6a70', roughness: 0.9, metalness: 0.45, normalScale: 1.1 }),
