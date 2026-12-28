@@ -208,7 +208,7 @@ sets.captainDesk = buildCaptainDesk();
 sets.pizzaDoor = buildPizzaDoor();
 const setNames = Object.keys(sets);
 for (const s of Object.values(sets)) scene.add(s.group);
-function showOnly(name) { setNames.forEach(n => sets[n].visible = (n === name)); }
+function showOnly(name) { setNames.forEach(n => { sets[n].visible = (n === name); sets[n].group.visible = (n === name); }); }
 
 // ---------- 2D actor cards ----------
 const ACTOR_H = 1.95, ACTOR_W = 1.95 * 0.9;
