@@ -764,6 +764,7 @@ window.__AUDIT__ = (f) => {
   return { shot: s.set, plan: s.idx, frame: r, sec, issues: audit(s, sec, f) };
 };
 window.__DBG__ = { scene, renderer, camera, sets, CAPS, WORDS, SHOTS, rig, fix,
+  CAP_SIZE, CAP_STROKE,
   capFits: () => {
     outG.font = CAP_FONT;
     return CAPS.map(c => {
